@@ -41,7 +41,7 @@ function ChannelPreview({
                 <Empty>
                     <EmptyHeader>
                         <EmptyMedia variant="icon">
-                            <Icon icon={MonitorPlay} />
+                            <Icon className="size-6" icon={MonitorPlay} />
                         </EmptyMedia>
 
                         <EmptyTitle>

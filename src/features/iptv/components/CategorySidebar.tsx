@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
     LayoutGrid,
@@ -8,10 +8,11 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { Icon } from "@/components/common/Icon";
+import { VirtualList } from "@/components/common/VirtualList";
+
 import { cn } from "@/lib/utils";
 
 import type {
@@ -22,9 +23,11 @@ type CategorySidebarProps = {
     categories: CatalogCategory[];
     selectedCategoryId: string | null;
     onSelect: (categoryId: string | null) => void;
+
     isLoading?: boolean;
     error?: Error | null;
     onRetry?: () => void;
+
     allLabel?: string;
 };
 
@@ -32,19 +35,25 @@ function CategorySidebar({
     categories,
     selectedCategoryId,
     onSelect,
+
     isLoading = false,
     error,
     onRetry,
+
     allLabel = "Tous les contenus",
 }: CategorySidebarProps) {
     const [search, setSearch] = useState("");
 
-    const filteredCategories = categories.filter(
-        (category) =>
+    const filteredCategories = useMemo(() => {
+        const normalizedSearch =
+            search.trim().toLocaleLowerCase();
+
+        return categories.filter((category) =>
             category.name
                 .toLocaleLowerCase()
-                .includes(search.trim().toLocaleLowerCase())
-    );
+                .includes(normalizedSearch)
+        );
+    }, [categories, search]);
 
     return (
         <aside className="
@@ -84,6 +93,7 @@ function CategorySidebar({
                     onClick={() => onSelect(null)}
                     className={cn(
                         "h-11 w-full justify-start gap-3 px-3",
+
                         selectedCategoryId === null &&
                         "bg-accent text-accent-foreground"
                     )}
@@ -99,44 +109,57 @@ function CategorySidebar({
                 </Button>
             </div>
 
-            <ScrollArea className="min-h-0 flex-1">
-                <div className="space-y-1 px-4 pb-4">
-                    {isLoading ? (
-                        Array.from({ length: 10 }).map(
-                            (_, index) => (
-                                <Skeleton
-                                    key={index}
-                                    className="h-11 w-full"
-                                />
-                            )
+            {isLoading ? (
+                <div className="
+                    min-h-0 flex-1
+                    space-y-1 overflow-hidden px-4
+                ">
+                    {Array.from({ length: 10 }).map(
+                        (_, index) => (
+                            <Skeleton
+                                key={index}
+                                className="h-11 w-full"
+                            />
                         )
-                    ) : error ? (
-                        <div className="space-y-3 py-4">
-                            <p
-                                role="alert"
-                                className="text-sm text-destructive"
-                            >
-                                {error.message}
-                            </p>
+                    )}
+                </div>
+            ) : error ? (
+                <div className="flex-1 space-y-3 p-4">
+                    <p
+                        role="alert"
+                        className="text-sm text-destructive"
+                    >
+                        {error.message}
+                    </p>
 
+                    <Button
+                        variant="outline"
+                        onClick={onRetry}
+                    >
+                        Réessayer
+                    </Button>
+                </div>
+            ) : filteredCategories.length === 0 ? (
+                <div className="
+                    flex-1 px-3 py-6 text-center
+                    text-sm text-muted-foreground
+                ">
+                    Aucune catégorie trouvée.
+                </div>
+            ) : (
+                <VirtualList
+                    key={search}
+                    items={filteredCategories}
+                    itemHeight={48}
+                    overscan={8}
+
+                    getItemKey={(category) =>
+                        category.categoryId
+                    }
+
+                    renderItem={(category) => (
+                        <div className="h-full px-4 pb-1">
                             <Button
-                                variant="outline"
-                                onClick={onRetry}
-                            >
-                                Réessayer
-                            </Button>
-                        </div>
-                    ) : filteredCategories.length === 0 ? (
-                        <p className="
-                            px-3 py-6 text-center
-                            text-sm text-muted-foreground
-                        ">
-                            Aucune catégorie trouvée.
-                        </p>
-                    ) : (
-                        filteredCategories.map((category) => (
-                            <Button
-                                key={category.categoryId}
                                 variant="ghost"
                                 aria-pressed={
                                     selectedCategoryId ===
@@ -149,6 +172,7 @@ function CategorySidebar({
                                 className={cn(
                                     "h-11 w-full justify-start",
                                     "gap-3 px-3 text-left",
+
                                     selectedCategoryId ===
                                     category.categoryId &&
                                     "bg-accent text-accent-foreground"
@@ -163,10 +187,10 @@ function CategorySidebar({
                                     {category.name}
                                 </span>
                             </Button>
-                        ))
+                        </div>
                     )}
-                </div>
-            </ScrollArea>
+                />
+            )}
 
             <div className="
                 shrink-0 border-t p-4

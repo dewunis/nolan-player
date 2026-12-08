@@ -5,7 +5,6 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
@@ -17,6 +16,7 @@ import {
 } from "@/components/ui/empty";
 
 import { Icon } from "@/components/common/Icon";
+import { VirtualList } from "@/components/common/VirtualList";
 
 import type {
     CatalogItem,
@@ -29,10 +29,12 @@ type ChannelListProps = {
     total: number;
     selectedChannelId: number | null;
     onSelect: (channel: CatalogItem) => void;
+
     isLoading: boolean;
     isFetchingNextPage: boolean;
     hasNextPage: boolean;
     loadMore: () => void;
+
     error?: Error | null;
     onRetry?: () => void;
 };
@@ -42,13 +44,67 @@ function ChannelList({
     total,
     selectedChannelId,
     onSelect,
+
     isLoading,
     isFetchingNextPage,
     hasNextPage,
     loadMore,
+
     error,
     onRetry,
 }: ChannelListProps) {
+    const footer = error ? (
+        <div
+            role="alert"
+            className="
+                mx-3 my-4 space-y-3
+                rounded-lg bg-destructive/10 p-3
+            "
+        >
+            <p className="text-sm text-destructive">
+                {error.message}
+            </p>
+
+            <Button
+                variant="outline"
+                className="w-full"
+                onClick={onRetry}
+            >
+                Réessayer
+            </Button>
+        </div>
+    ) : isFetchingNextPage ? (
+        <div className="
+            flex items-center justify-center
+            gap-2 py-6
+            text-sm text-muted-foreground
+        ">
+            <Icon
+                icon={LoaderCircle}
+                className="size-4 animate-spin"
+            />
+
+            Chargement...
+        </div>
+    ) : hasNextPage ? (
+        <div className="px-3 py-3">
+            <Button
+                variant="ghost"
+                className="w-full text-muted-foreground"
+                onClick={loadMore}
+            >
+                Charger plus
+            </Button>
+        </div>
+    ) : channels.length > 0 ? (
+        <p className="
+            py-6 text-center
+            text-xs text-muted-foreground
+        ">
+            Toutes les chaînes ont été chargées.
+        </p>
+    ) : null;
+
     return (
         <section className="
             flex h-full min-h-0 min-w-0
@@ -64,35 +120,43 @@ function ChannelList({
                 </p>
             </div>
 
-            <ScrollArea className="min-h-0 flex-1">
-                <div className="space-y-1 px-3 pb-4">
-                    {isLoading ? (
-                        Array.from({ length: 8 }).map(
-                            (_, index) => (
-                                <div
-                                    key={index}
-                                    className="
-                                        flex items-center
-                                        gap-3 p-2
-                                    "
-                                >
-                                    <Skeleton className="
-                                        size-12 shrink-0
-                                        rounded-lg
-                                    " />
+            {isLoading ? (
+                <div className="
+                    min-h-0 flex-1 space-y-1
+                    overflow-hidden px-3
+                ">
+                    {Array.from({ length: 8 }).map(
+                        (_, index) => (
+                            <div
+                                key={index}
+                                className="
+                                    flex h-16 items-center
+                                    gap-3 p-2
+                                "
+                            >
+                                <Skeleton className="
+                                    size-12 shrink-0
+                                    rounded-lg
+                                " />
 
-                                    <div className="flex-1 space-y-2">
-                                        <Skeleton className="h-4 w-3/4" />
-                                        <Skeleton className="h-3 w-1/3" />
-                                    </div>
+                                <div className="flex-1 space-y-2">
+                                    <Skeleton className="h-4 w-3/4" />
+                                    <Skeleton className="h-3 w-1/3" />
                                 </div>
-                            )
+                            </div>
                         )
-                    ) : channels.length === 0 ? (
+                    )}
+                </div>
+            ) : channels.length === 0 ? (
+                <div className="
+                    flex min-h-0 flex-1
+                    flex-col justify-center
+                ">
+                    {error ? footer : (
                         <Empty>
                             <EmptyHeader>
                                 <EmptyMedia variant="icon">
-                                    <Icon icon={SearchX} />
+                                    <Icon className="size-6" icon={SearchX} />
                                 </EmptyMedia>
 
                                 <EmptyTitle>
@@ -104,62 +168,35 @@ function ChannelList({
                                 </EmptyDescription>
                             </EmptyHeader>
                         </Empty>
-                    ) : (
-                        channels.map((channel) => (
+                    )}
+                </div>
+            ) : (
+                <VirtualList
+                    items={channels}
+                    itemHeight={68}
+                    overscan={8}
+                    getItemKey={(channel) => channel.id}
+
+                    hasMore={hasNextPage && !error}
+                    isLoadingMore={isFetchingNextPage}
+                    onLoadMore={loadMore}
+                    loadMoreThreshold={5}
+
+                    renderItem={(channel) => (
+                        <div className="h-full px-3 pb-1">
                             <ChannelListItem
-                                key={channel.id}
                                 channel={channel}
                                 selected={
                                     selectedChannelId === channel.id
                                 }
                                 onSelect={onSelect}
                             />
-                        ))
-                    )}
-
-                    {error && (
-                        <div
-                            role="alert"
-                            className="
-                                space-y-3 rounded-lg
-                                bg-destructive/10 p-3
-                            "
-                        >
-                            <p className="text-sm text-destructive">
-                                {error.message}
-                            </p>
-
-                            <Button
-                                variant="outline"
-                                className="w-full"
-                                onClick={onRetry}
-                            >
-                                Réessayer
-                            </Button>
                         </div>
                     )}
 
-                    {hasNextPage && !error && (
-                        <Button
-                            variant="outline"
-                            className="mt-3 w-full"
-                            onClick={loadMore}
-                            disabled={isFetchingNextPage}
-                        >
-                            {isFetchingNextPage && (
-                                <Icon
-                                    icon={LoaderCircle}
-                                    className="size-4 animate-spin"
-                                />
-                            )}
-
-                            {isFetchingNextPage
-                                ? "Chargement..."
-                                : "Charger plus"}
-                        </Button>
-                    )}
-                </div>
-            </ScrollArea>
+                    footer={footer}
+                />
+            )}
 
             <div className="
                 flex shrink-0 items-center
