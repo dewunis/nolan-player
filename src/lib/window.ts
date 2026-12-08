@@ -3,7 +3,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { isTauri } from "@tauri-apps/api/core";
 
 const DEFAULT_WIDTH = 1280;
-const DEFAULT_HEIGHT = 680;
+const DEFAULT_HEIGHT = 700;
 
 export async function initializeWindow() {
   if (!isTauri()) return;
