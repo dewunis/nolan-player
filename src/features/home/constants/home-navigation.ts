@@ -9,7 +9,7 @@ export const HOME_MEDIA_ITEMS = [
         id: "live-tv",
         title: "Live TV",
         image: tv,
-        to: "/live-tv",
+        to: "/live",
         statisticsKey: "channels",
         singular: "chaîne",
         plural: "chaînes",

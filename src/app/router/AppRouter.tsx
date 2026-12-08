@@ -1,25 +1,56 @@
-import { Routes, Route } from "react-router";
+import {
+    Routes,
+    Route,
+    Navigate,
+} from "react-router";
 
-import { NotFound } from "@/screens/NotFound";
+import { GuestLayout } from "@/app/layouts/GuestLayout";
+import { MainLayout } from "@/app/layouts/MainLayout";
+
 import { Home } from "@/screens/Home";
 import { Playlists } from "@/screens/Playlists";
+import { LiveTV } from "@/screens/LiveTV";
+import { Movies } from "@/screens/Movies";
+import { Series } from "@/screens/Series";
 
-import { MainLayout } from "@/app/layouts/MainLayout";
-import { GuesLayout } from "@/app/layouts/GuesLayout";
-
-export default function AppRouter() {
+function AppRouter() {
     return (
         <Routes>
-            <Route element={<GuesLayout />}>
+            {/* Guest Layout */}
+            <Route element={<GuestLayout />}>
                 <Route index element={<Home />} />
-                <Route path="playlists" element={<Playlists />} />
+
+                <Route
+                    path="playlists"
+                    element={<Playlists />}
+                />
             </Route>
 
+            {/* Main Layout */}
             <Route element={<MainLayout />}>
-                <Route />
+                <Route
+                    path="live"
+                    element={<LiveTV />}
+                />
+
+                <Route
+                    path="movies"
+                    element={<Movies />}
+                />
+
+                <Route
+                    path="series"
+                    element={<Series />}
+                />
             </Route>
 
-            <Route path="*" element={<NotFound />} />
+            {/* Fallback */}
+            <Route
+                path="*"
+                element={<Navigate to="/" replace />}
+            />
         </Routes>
     );
 }
+
+export { AppRouter };

@@ -5,11 +5,9 @@ import {
     useHomeSummary,
 } from "@/features/home";
 
-import { SyncProgressDialog } from
-    "@/features/iptv/components/SyncProgressDialog";
+import { SyncProgressDialog } from "@/features/iptv/components/SyncProgressDialog";
 
-import { useSyncProgress } from
-    "@/features/iptv/hooks/useSyncProgress";
+import { useSyncProgress } from "@/features/iptv/hooks/useSyncProgress";
 
 import { formatExpiration } from "@/lib/format-date";
 import { Button } from "@/components/ui/button";

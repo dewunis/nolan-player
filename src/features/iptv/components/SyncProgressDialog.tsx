@@ -1,5 +1,4 @@
 import {
-    RefreshCw,
     CheckCircle2,
     Circle,
     LoaderCircle,
@@ -10,7 +9,6 @@ import {
     DialogContent,
     DialogHeader,
     DialogTitle,
-    DialogDescription,
 } from "@/components/ui/dialog";
 
 import { Progress } from "@/components/ui/progress";
@@ -76,27 +74,9 @@ function SyncProgressDialog({
                 className="sm:max-w-md"
             >
                 <DialogHeader className="items-center text-center">
-                    <div className="
-                        mb-3 flex size-16
-                        items-center justify-center
-                        rounded-2xl bg-primary/10
-                    ">
-                        <Icon
-                            icon={RefreshCw}
-                            className="
-                                size-8 animate-spin
-                                text-primary
-                            "
-                        />
-                    </div>
-
                     <DialogTitle>
-                        Synchronisation de la playlist
-                    </DialogTitle>
-
-                    <DialogDescription>
                         {playlistName}
-                    </DialogDescription>
+                    </DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-6 py-3">
@@ -105,9 +85,6 @@ function SyncProgressDialog({
                             flex items-center
                             justify-between text-sm
                         ">
-                            <span className="text-muted-foreground">
-                                Progression
-                            </span>
 
                             <span className="font-semibold">
                                 {percentage}%
