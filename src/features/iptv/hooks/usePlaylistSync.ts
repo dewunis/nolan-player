@@ -1,25 +1,27 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-
 import { iptvRepository } from "@/infra/iptv/tauri-iptv.repository";
+import { catalogQueryKeys } from "../catalog-query-keys";
 
 function usePlaylistSync() {
   const queryClient = useQueryClient();
 
-  const mutation = useMutation({
+  return useMutation({
     mutationKey: ["iptv", "sync"],
 
     mutationFn: (playlistId: string) => {
       return iptvRepository.synchronize(playlistId);
     },
 
-    onSuccess: (summary, playlistId) => {
+    onSuccess: async (summary, playlistId) => {
       queryClient.setQueryData(["iptv", "summary", playlistId], summary);
+
+      await queryClient.invalidateQueries({
+        queryKey: catalogQueryKeys.playlist(playlistId),
+      });
     },
 
     retry: false,
   });
-
-  return mutation;
 }
 
 export { usePlaylistSync };

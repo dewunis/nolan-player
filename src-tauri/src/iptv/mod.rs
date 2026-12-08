@@ -4,5 +4,6 @@ pub mod client;
 pub mod commands;
 pub mod deserializers;
 pub mod models;
+pub mod queries;
 pub mod repositories;
 pub mod sync;

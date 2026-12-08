@@ -42,6 +42,8 @@ pub fn run() {
             iptv::commands::get_iptv_summary,
             iptv::sync::commands::sync_playlist,
             iptv::sync::commands::get_sync_status,
+            iptv::queries::commands::get_categories,
+            iptv::queries::commands::get_catalog_items,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
