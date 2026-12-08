@@ -3,6 +3,7 @@ mod database;
 mod iptv;
 mod playlists;
 
+use iptv::sync::state::SyncState;
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -21,6 +22,7 @@ pub fn run() {
             let pool = tauri::async_runtime::block_on(database::initialize(&database_path))?;
 
             app.manage(pool);
+            app.manage(SyncState::default());
 
             println!("[Database] SQLite initialized successfully.");
             println!("[Database] Migrations applied successfully.");
@@ -36,8 +38,10 @@ pub fn run() {
             playlists::commands::create_playlist,
             playlists::commands::delete_playlist,
             playlists::commands::import_playlists,
-            iptv::commands::get_iptv_summary,
             iptv::commands::validate_iptv_credentials,
+            iptv::commands::get_iptv_summary,
+            iptv::sync::commands::sync_playlist,
+            iptv::sync::commands::get_sync_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

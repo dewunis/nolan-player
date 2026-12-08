@@ -7,6 +7,7 @@ import type {
   IptvCredentials,
   IptvAccount,
   IptvSummary,
+  SyncProgress,
 } from "@/core/iptv/types";
 
 function normalizeError(error: unknown, fallback: string): Error {
@@ -35,13 +36,32 @@ class TauriIptvRepository implements IptvRepository {
     }
   }
 
-  async getSummary(connection: IptvConnection): Promise<IptvSummary> {
+  async getSummary(connection: IptvConnection): Promise<IptvSummary | null> {
     try {
-      return await invoke<IptvSummary>("get_iptv_summary", {
+      return await invoke<IptvSummary | null>("get_iptv_summary", {
         playlistId: connection.playlistId,
       });
     } catch (error) {
-      throw normalizeError(error, "Impossible de récupérer les données IPTV.");
+      throw normalizeError(
+        error,
+        "Impossible de récupérer les données locales.",
+      );
+    }
+  }
+
+  async synchronize(playlistId: string): Promise<IptvSummary> {
+    try {
+      return await invoke<IptvSummary>("sync_playlist", { playlistId });
+    } catch (error) {
+      throw normalizeError(error, "Impossible de synchroniser la playlist.");
+    }
+  }
+
+  async getSyncStatus(playlistId: string): Promise<SyncProgress> {
+    try {
+      return await invoke<SyncProgress>("get_sync_status", { playlistId });
+    } catch (error) {
+      throw normalizeError(error, "Impossible de récupérer la progression.");
     }
   }
 }

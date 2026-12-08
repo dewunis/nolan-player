@@ -24,10 +24,27 @@ type IptvSummary = {
   statistics: IptvStatistics;
 };
 
+type SyncStage =
+  | "idle"
+  | "authenticating"
+  | "downloading"
+  | "persisting"
+  | "completed"
+  | "failed";
+
+type SyncProgress = {
+  playlistId: string;
+  stage: SyncStage;
+  progress: number;
+  message: string;
+};
+
 export type {
   IptvConnection,
   IptvCredentials,
   IptvAccount,
   IptvStatistics,
   IptvSummary,
+  SyncStage,
+  SyncProgress,
 };

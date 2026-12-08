@@ -12,18 +12,11 @@ function Home() {
     const {
         activePlaylist,
         data,
-        error,
-        isError,
         isLoading,
         isFetching,
-        refetch,
+        error,
+        refresh,
     } = useHomeSummary();
-
-    function handleRefresh() {
-        if (activePlaylist && !isFetching) {
-            void refetch();
-        }
-    }
 
     return (
         <div className="
@@ -31,31 +24,29 @@ function Home() {
             justify-between gap-8
         ">
             <HomeHeader
-                onRefresh={handleRefresh}
+                onRefresh={refresh}
                 isRefreshing={isFetching}
                 canRefresh={!!activePlaylist}
             />
 
             <div className="space-y-4">
-                {isError && (
+                {error && (
                     <div
                         role="alert"
                         className="
                             flex items-center justify-between
-                            rounded-lg border
+                            gap-4 rounded-lg border
                             border-destructive/20
                             bg-destructive/10 p-4
                             text-sm text-destructive
                         "
                     >
-                        <span>
-                            {error?.message}
-                        </span>
+                        <span>{error.message}</span>
 
                         <Button
                             variant="outline"
-                            onClick={handleRefresh}
-                            disabled={isFetching}
+                            onClick={refresh}
+                            disabled={isFetching || !activePlaylist}
                         >
                             Réessayer
                         </Button>
@@ -69,7 +60,8 @@ function Home() {
             </div>
 
             <HomeFooter
-                playlistName={activePlaylist?.name ?? "Aucune playlist"
+                playlistName={
+                    activePlaylist?.name ?? "Aucune playlist"
                 }
                 expiresAt={
                     isLoading
