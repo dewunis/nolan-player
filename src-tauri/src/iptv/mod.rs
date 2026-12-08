@@ -1,4 +1,6 @@
 pub mod auth;
+pub mod catalog_service;
 pub mod client;
-pub mod models;
 pub mod commands;
+pub mod deserializers;
+pub mod models;

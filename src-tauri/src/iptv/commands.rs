@@ -1,21 +1,14 @@
-use serde_json::Value;
+use super::catalog_service::CatalogService;
 use sqlx::SqlitePool;
 use tauri::State;
 
 use super::{
     auth::{authenticate, ensure_active},
     client::XtreamClient,
-    models::{IptvAccount, IptvStatistics, IptvSummary},
+    models::{IptvAccount, IptvSummary},
 };
 
 use crate::{credentials::get_credential, playlists::repository::PlaylistRepository};
-
-fn count_items(value: &Value, label: &str) -> Result<usize, String> {
-    value
-        .as_array()
-        .map(|items| items.len())
-        .ok_or_else(|| format!("Catalogue {label} invalide."))
-}
 
 #[tauri::command]
 pub async fn validate_iptv_credentials(
@@ -55,19 +48,24 @@ pub async fn get_iptv_summary(
 
     ensure_active(&account)?;
 
-    let (channels, movies, series) = tokio::try_join!(
-        client.request(Some("get_live_streams")),
-        client.request(Some("get_vod_streams")),
-        client.request(Some("get_series")),
-    )?;
+    let catalog = CatalogService::fetch(&client).await?;
+
+    let statistics = catalog.statistics();
+
+    println!("[Catalog] Successfully loaded.");
+
+    println!("[Catalog] Channels: {}", statistics.channels);
+
+    println!("[Catalog] Movies: {}", statistics.movies);
+
+    println!("[Catalog] Series: {}", statistics.series);
+
+    println!("[Catalog] Total items: {}", catalog.total_items());
+
+    println!("[Catalog] Total categories: {}", catalog.total_categories());
 
     Ok(IptvSummary {
         account,
-
-        statistics: IptvStatistics {
-            channels: count_items(&channels, "TV")?,
-            movies: count_items(&movies, "films")?,
-            series: count_items(&series, "séries")?,
-        },
+        statistics,
     })
 }

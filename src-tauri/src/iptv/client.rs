@@ -1,5 +1,6 @@
 use reqwest::header::ACCEPT;
 use reqwest::{Client, Url};
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::time::Duration;
 
@@ -125,5 +126,25 @@ impl XtreamClient {
         eprintln!("[IPTV] Request successful: {}", action_name);
 
         Ok(data)
+    }
+
+    pub async fn request_as<T>(&self, action: Option<&str>) -> Result<T, String>
+    where
+        T: DeserializeOwned,
+    {
+        let data = self.request(action).await?;
+
+        serde_json::from_value::<T>(data).map_err(|error| {
+            eprintln!(
+                "[IPTV] Deserialization failed for {}: {}",
+                action.unwrap_or("authentication"),
+                error
+            );
+
+            format!(
+                "Format de réponse invalide pour {}.",
+                action.unwrap_or("authentication")
+            )
+        })
     }
 }
