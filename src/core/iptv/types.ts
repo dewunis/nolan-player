@@ -2,6 +2,12 @@ type IptvConnection = {
   playlistId: string;
 };
 
+type IptvCredentials = {
+  serverUrl: string;
+  username: string;
+  password: string;
+};
+
 type IptvAccount = {
   status: string;
   expiresAt: number | null;
@@ -18,4 +24,10 @@ type IptvSummary = {
   statistics: IptvStatistics;
 };
 
-export type { IptvConnection, IptvAccount, IptvStatistics, IptvSummary };
+export type {
+  IptvConnection,
+  IptvCredentials,
+  IptvAccount,
+  IptvStatistics,
+  IptvSummary,
+};

@@ -1,6 +1,7 @@
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-
+import { LoaderCircle } from "lucide-react";
+import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/common/PasswordInput";
@@ -66,16 +67,21 @@ function AddPlaylistDialog({
     }
 
     async function onSubmit(values: PlaylistFormValues) {
-        try {
-            form.clearErrors("root");
+        form.clearErrors("root");
 
+        try {
             await addPlaylist(values);
 
             form.reset();
             onOpenChange(false);
-        } catch {
+        } catch (error) {
             form.setError("root", {
-                message: "Impossible d'enregistrer la playlist. Veuillez réessayer.",
+                type: "server",
+
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Impossible d'enregistrer la playlist.",
             });
         }
     }
@@ -250,7 +256,16 @@ function AddPlaylistDialog({
                             disabled={isSubmitting}
                             className="h-11 px-6"
                         >
-                            {isSubmitting ? "Enregistrement..."  : "Ajouter la playlist"}
+                            {isSubmitting && (
+                                <Icon
+                                    icon={LoaderCircle}
+                                    className="size-4 animate-spin"
+                                />
+                            )}
+
+                            {isSubmitting
+                                ? "Vérification..."
+                                : "Ajouter la playlist"}
                         </Button>
                     </DialogFooter>
                 </form>

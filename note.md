@@ -54,3 +54,4 @@ nolan-player/
 └── vite.config.ts
 
 -- si on clique sur le button logout on doit quitter l'application 
+-- Ajouter le toggle  btn aussi dans home header juste apre le refresh

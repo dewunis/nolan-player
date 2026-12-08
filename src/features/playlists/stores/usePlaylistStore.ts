@@ -1,13 +1,9 @@
 import { create } from "zustand";
-
+import { playlistValidationService } from "../services/playlist-validation.service";
 import { persist, createJSONStorage } from "zustand/middleware";
-
 import { playlistRepository } from "@/infra/playlists/tauri-playlist.repository";
-
 import { playlistCredentialsService } from "../services/playlist-credentials.service";
-
 import { migratePlaylists } from "../services/playlist-migration.service";
-
 import type { Playlist, CreatePlaylistInput } from "../types/playlist";
 
 type PlaylistStore = {
@@ -87,6 +83,10 @@ const usePlaylistStore = create<PlaylistStore>()(
       },
 
       addPlaylist: async (input) => {
+        // 1. Validate IPTV credentials
+        await playlistValidationService.validate(input);
+
+        // 2. Create playlist metadata
         const id = crypto.randomUUID();
 
         const playlist: Playlist = {
@@ -99,8 +99,10 @@ const usePlaylistStore = create<PlaylistStore>()(
           lastSyncedAt: null,
         };
 
+        // 3. Save credentials in the secure storage
         await playlistCredentialsService.save(id, input.password);
 
+        // 4. Save playlist in SQLite
         try {
           await playlistRepository.create(playlist);
         } catch (error) {
@@ -113,6 +115,7 @@ const usePlaylistStore = create<PlaylistStore>()(
           throw error;
         }
 
+        // 5. Update global state
         set((state) => ({
           playlists: [...state.playlists, playlist],
 

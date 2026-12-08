@@ -31,12 +31,13 @@ pub fn run() {
             credentials::save_credential,
             credentials::get_credential,
             credentials::delete_credential,
-            iptv::commands::get_iptv_summary,
             playlists::commands::get_playlists,
             playlists::commands::get_playlist,
             playlists::commands::create_playlist,
             playlists::commands::delete_playlist,
             playlists::commands::import_playlists,
+            iptv::commands::get_iptv_summary,
+            iptv::commands::validate_iptv_credentials,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
