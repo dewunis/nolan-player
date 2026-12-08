@@ -11,6 +11,9 @@ pub struct MpvLibrary {
     pub(super) set_option_string: MpvSetOptionString,
     pub(super) command: MpvCommand,
 
+    pub(super) wait_event: MpvWaitEvent,
+    pub(super) wakeup: MpvWakeup,
+
     error_string: MpvErrorString,
     client_api_version: MpvClientApiVersion,
 
@@ -39,6 +42,10 @@ impl MpvLibrary {
 
             let command = Self::load_symbol::<MpvCommand>(&library, b"mpv_command\0")?;
 
+            let wait_event = Self::load_symbol::<MpvWaitEvent>(&library, b"mpv_wait_event\0")?;
+
+            let wakeup = Self::load_symbol::<MpvWakeup>(&library, b"mpv_wakeup\0")?;
+
             let error_string =
                 Self::load_symbol::<MpvErrorString>(&library, b"mpv_error_string\0")?;
 
@@ -58,6 +65,8 @@ impl MpvLibrary {
                 terminate_destroy,
                 set_option_string,
                 command,
+                wait_event,
+                wakeup,
                 error_string,
                 client_api_version,
                 _library: library,
@@ -75,10 +84,19 @@ impl MpvLibrary {
     pub fn api_version(&self) -> (u32, u32) {
         let version = unsafe { (self.client_api_version)() };
 
-        let major = (version >> 16) as u32;
-        let minor = (version & 0xffff) as u32;
+        ((version >> 16) as u32, (version & 0xffff) as u32)
+    }
 
-        (major, minor)
+    pub(super) fn error_message(&self, code: i32) -> String {
+        unsafe {
+            let pointer = (self.error_string)(code);
+
+            if pointer.is_null() {
+                return "Erreur MPV inconnue".to_string();
+            }
+
+            CStr::from_ptr(pointer).to_string_lossy().into_owned()
+        }
     }
 
     pub(super) fn check_error(&self, code: i32) -> Result<(), MpvError> {
@@ -86,16 +104,9 @@ impl MpvLibrary {
             return Ok(());
         }
 
-        let message = unsafe {
-            let pointer = (self.error_string)(code);
-
-            if pointer.is_null() {
-                "Erreur inconnue".to_string()
-            } else {
-                CStr::from_ptr(pointer).to_string_lossy().into_owned()
-            }
-        };
-
-        Err(MpvError::Api { code, message })
+        Err(MpvError::Api {
+            code,
+            message: self.error_message(code),
+        })
     }
 }
