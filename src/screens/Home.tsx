@@ -1,18 +1,23 @@
-import { HomeHeader } from "@/features/home";
+import {
+    HomeHeader,
+    HomeContent,
+    HomeFooter,
+} from "@/features/home";
 
 const Home = () => {
-    return <>
-        <div className="flex flex-col justify-between h-full">
+    return (
+        <div className="flex h-full flex-col justify-between gap-8">
             <HomeHeader />
-            <div className="grid grid-cols-4">
-                <div></div>
-                <div></div>
-                <div></div>
-                <div></div>
-            </div>
-            <div>Hello</div>
-        </div>
-    </>;
-}
 
-export { Home }
+            <HomeContent />
+
+            <HomeFooter
+                playlistName="Demo"
+                expiresAt="Unlimited"
+                version="0.1.0"
+            />
+        </div>
+    );
+};
+
+export { Home };
