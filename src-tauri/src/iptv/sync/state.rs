@@ -1,13 +1,33 @@
 use std::{collections::HashMap, sync::Mutex};
 
+use tauri::{AppHandle, Emitter};
+
 use super::progress::{SyncProgress, SyncStage};
+
+const SYNC_PROGRESS_EVENT: &str = "iptv:sync-progress";
 
 #[derive(Default)]
 pub struct SyncState {
     entries: Mutex<HashMap<String, SyncProgress>>,
+    app: Option<AppHandle>,
 }
 
 impl SyncState {
+    pub fn new(app: AppHandle) -> Self {
+        Self {
+            entries: Mutex::new(HashMap::new()),
+            app: Some(app),
+        }
+    }
+
+    fn emit_progress(&self, progress: &SyncProgress) {
+        if let Some(app) = &self.app {
+            if let Err(error) = app.emit(SYNC_PROGRESS_EVENT, progress) {
+                eprintln!("[Sync] Failed to emit progress: {}", error);
+            }
+        }
+    }
+
     pub fn begin(&self, playlist_id: &str) -> Result<SyncGuard<'_>, String> {
         let mut entries = self
             .entries
@@ -23,15 +43,18 @@ impl SyncState {
             }
         }
 
-        entries.insert(
-            playlist_id.to_string(),
-            SyncProgress {
-                playlist_id: playlist_id.to_string(),
-                stage: SyncStage::Authenticating,
-                progress: 10,
-                message: "Vérification du compte IPTV...".into(),
-            },
-        );
+        let progress = SyncProgress {
+            playlist_id: playlist_id.to_string(),
+            stage: SyncStage::Authenticating,
+            progress: 10,
+            message: "Vérification du compte IPTV...".into(),
+        };
+
+        entries.insert(playlist_id.to_string(), progress.clone());
+
+        self.emit_progress(&progress);
+
+        drop(entries);
 
         Ok(SyncGuard {
             state: self,
@@ -47,20 +70,21 @@ impl SyncState {
         progress: u8,
         message: impl Into<String>,
     ) {
+        let progress = SyncProgress {
+            playlist_id: playlist_id.to_string(),
+            stage,
+            progress,
+            message: message.into(),
+        };
+
         let mut entries = self
             .entries
             .lock()
             .unwrap_or_else(|error| error.into_inner());
 
-        entries.insert(
-            playlist_id.to_string(),
-            SyncProgress {
-                playlist_id: playlist_id.to_string(),
-                stage,
-                progress,
-                message: message.into(),
-            },
-        );
+        entries.insert(playlist_id.to_string(), progress.clone());
+
+        self.emit_progress(&progress);
     }
 
     pub fn get(&self, playlist_id: &str) -> SyncProgress {
@@ -139,9 +163,7 @@ mod tests {
 
         let first = state.begin("playlist-1").unwrap();
 
-        let second = state.begin("playlist-1");
-
-        assert!(second.is_err());
+        assert!(state.begin("playlist-1").is_err());
 
         first.complete();
     }
@@ -151,7 +173,6 @@ mod tests {
         let state = SyncState::default();
 
         let first = state.begin("playlist-1").unwrap();
-
         let second = state.begin("playlist-2").unwrap();
 
         first.complete();

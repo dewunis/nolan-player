@@ -22,7 +22,7 @@ pub fn run() {
             let pool = tauri::async_runtime::block_on(database::initialize(&database_path))?;
 
             app.manage(pool);
-            app.manage(SyncState::default());
+            app.manage(SyncState::new(app.handle().clone()));
 
             println!("[Database] SQLite initialized successfully.");
             println!("[Database] Migrations applied successfully.");
