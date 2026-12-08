@@ -1,24 +1,90 @@
 import { create } from "zustand";
+
 import { persist, createJSONStorage } from "zustand/middleware";
 
-import type { Playlist, CreatePlaylistInput } from "../types/playlist";
+import { playlistRepository } from "@/infra/playlists/tauri-playlist.repository";
 
 import { playlistCredentialsService } from "../services/playlist-credentials.service";
+
+import { migratePlaylists } from "../services/playlist-migration.service";
+
+import type { Playlist, CreatePlaylistInput } from "../types/playlist";
 
 type PlaylistStore = {
   playlists: Playlist[];
   activePlaylistId: string | null;
 
+  isInitialized: boolean;
+  isInitializing: boolean;
+  initializationError: string | null;
+
+  initialize: () => Promise<void>;
   addPlaylist: (input: CreatePlaylistInput) => Promise<void>;
   removePlaylist: (id: string) => Promise<void>;
   setActivePlaylist: (id: string) => void;
 };
+
+function getLegacyActivePlaylistId(): string | null {
+  try {
+    const raw = localStorage.getItem("nolan-player-playlists");
+
+    if (!raw) return null;
+
+    return JSON.parse(raw).state?.activePlaylistId ?? null;
+  } catch {
+    return null;
+  }
+}
 
 const usePlaylistStore = create<PlaylistStore>()(
   persist(
     (set, get) => ({
       playlists: [],
       activePlaylistId: null,
+
+      isInitialized: false,
+      isInitializing: false,
+      initializationError: null,
+
+      initialize: async () => {
+        if (get().isInitialized || get().isInitializing) {
+          return;
+        }
+
+        set({
+          isInitializing: true,
+          initializationError: null,
+        });
+
+        try {
+          await migratePlaylists();
+
+          const playlists = await playlistRepository.findAll();
+
+          const preferredId =
+            get().activePlaylistId ?? getLegacyActivePlaylistId();
+
+          const activePlaylistExists = playlists.some(
+            (playlist) => playlist.id === preferredId,
+          );
+
+          set({
+            playlists,
+
+            activePlaylistId: activePlaylistExists
+              ? preferredId
+              : (playlists[0]?.id ?? null),
+
+            isInitialized: true,
+          });
+        } catch {
+          set({
+            initializationError: "Impossible de charger les listes de lecture.",
+          });
+        } finally {
+          set({ isInitializing: false });
+        }
+      },
 
       addPlaylist: async (input) => {
         const id = crypto.randomUUID();
@@ -30,18 +96,32 @@ const usePlaylistStore = create<PlaylistStore>()(
           serverUrl: input.serverUrl,
           username: input.username,
           createdAt: new Date().toISOString(),
+          lastSyncedAt: null,
         };
 
         await playlistCredentialsService.save(id, input.password);
 
+        try {
+          await playlistRepository.create(playlist);
+        } catch (error) {
+          try {
+            await playlistCredentialsService.remove(id);
+          } catch {
+            console.error("[Playlists] Credential cleanup failed.");
+          }
+
+          throw error;
+        }
+
         set((state) => ({
           playlists: [...state.playlists, playlist],
+
           activePlaylistId: state.activePlaylistId ?? id,
         }));
       },
 
       removePlaylist: async (id) => {
-        await playlistCredentialsService.remove(id);
+        await playlistRepository.remove(id);
 
         set((state) => {
           const playlists = state.playlists.filter(
@@ -50,12 +130,19 @@ const usePlaylistStore = create<PlaylistStore>()(
 
           return {
             playlists,
+
             activePlaylistId:
               state.activePlaylistId === id
                 ? (playlists[0]?.id ?? null)
                 : state.activePlaylistId,
           };
         });
+
+        try {
+          await playlistCredentialsService.remove(id);
+        } catch {
+          console.error("[Playlists] Credential cleanup failed.");
+        }
       },
 
       setActivePlaylist: (id) => {
@@ -68,14 +155,13 @@ const usePlaylistStore = create<PlaylistStore>()(
     }),
 
     {
-      name: "nolan-player-playlists",
+      name: "nolan-player-playlist-preferences",
 
       storage: createJSONStorage(() => localStorage),
 
       version: 1,
 
       partialize: (state) => ({
-        playlists: state.playlists,
         activePlaylistId: state.activePlaylistId,
       }),
     },

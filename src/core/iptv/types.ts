@@ -1,7 +1,5 @@
 type IptvConnection = {
   playlistId: string;
-  serverUrl: string;
-  username: string;
 };
 
 type IptvAccount = {

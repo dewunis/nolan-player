@@ -1,7 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-
 import type { IptvRepository } from "@/core/iptv/repository";
-
 import type { IptvConnection, IptvSummary } from "@/core/iptv/types";
 
 class TauriIptvRepository implements IptvRepository {
@@ -9,8 +7,6 @@ class TauriIptvRepository implements IptvRepository {
     try {
       return await invoke<IptvSummary>("get_iptv_summary", {
         playlistId: connection.playlistId,
-        serverUrl: connection.serverUrl,
-        username: connection.username,
       });
     } catch (error) {
       throw new Error(

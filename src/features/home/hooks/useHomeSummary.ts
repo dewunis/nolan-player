@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-
 import { usePlaylistStore } from "@/features/playlists";
 import { iptvRepository } from "@/infra/iptv/tauri-iptv.repository";
 
@@ -9,13 +8,7 @@ function useHomeSummary() {
   );
 
   const query = useQuery({
-    queryKey: [
-      "iptv",
-      "summary",
-      activePlaylist?.id,
-      activePlaylist?.serverUrl,
-      activePlaylist?.username,
-    ],
+    queryKey: ["iptv", "summary", activePlaylist?.id],
 
     enabled: !!activePlaylist,
 
@@ -26,8 +19,6 @@ function useHomeSummary() {
 
       return iptvRepository.getSummary({
         playlistId: activePlaylist.id,
-        serverUrl: activePlaylist.serverUrl,
-        username: activePlaylist.username,
       });
     },
   });

@@ -52,3 +52,5 @@ nolan-player/
 ├── package.json
 ├── bun.lock
 └── vite.config.ts
+
+-- si on clique sur le button logout on doit quitter l'application 
