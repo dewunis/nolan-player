@@ -5,8 +5,9 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { cn } from "cn";
-import { LogOut, RefreshCcw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
+import { ExitAppButton } from "@/components/common/ExitAppButton";
 
 type HomeHeaderActionsProps = {
     onRefresh: () => void;
@@ -20,59 +21,42 @@ function HomeHeaderActions({
     canRefresh = true,
 }: HomeHeaderActionsProps) {
     return (
-        <div className="flex items-center gap-x-2">
+        <div className="flex items-center gap-2">
             <Tooltip>
                 <TooltipTrigger
                     render={
                         <Button
-                            variant="ghost"
+                            variant="outline"
                             size="icon-lg"
-                            aria-label="Actualiser"
-                            disabled={!canRefresh || isRefreshing}
+                            className={'rounded-full'}
                             onClick={onRefresh}
-                            className="
-                                text-muted-foreground
-                                hover:bg-accent
-                                hover:text-primary
-                            "
-                        />
+                            disabled={
+                                !canRefresh || isRefreshing
+                            }
+                            aria-label="Actualiser la playlist"
+                        >
+                            <Icon
+                                icon={RefreshCw}
+                                className={
+                                    isRefreshing
+                                        ? "animate-spin"
+                                        : undefined
+                                }
+                            />
+                        </Button>
                     }
-                >
-                    <Icon
-                        icon={RefreshCcw}
-                        className={cn(
-                            "size-5",
-                            isRefreshing && "animate-spin"
-                        )}
-                    />
-                </TooltipTrigger>
+                />
 
-                <TooltipContent side="bottom">
-                    Actualiser
+                <TooltipContent>
+                    Actualiser la playlist
                 </TooltipContent>
             </Tooltip>
 
-            <Tooltip>
-                <TooltipTrigger
-                    render={
-                        <Button
-                            variant="ghost"
-                            size="icon-lg"
-                            aria-label="Déconnexion"
-                            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                        />
-                    }
-                >
-                    <Icon
-                        icon={LogOut}
-                        className="size-5"
-                    />
-                </TooltipTrigger>
+            <ThemeToggleButton />
 
-                <TooltipContent side="bottom">
-                    Déconnexion
-                </TooltipContent>
-            </Tooltip>
+            <ExitAppButton
+                disabled={isRefreshing}
+            />
         </div>
     );
 }

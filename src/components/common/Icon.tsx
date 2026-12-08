@@ -14,7 +14,7 @@ export function Icon({
     return (
         <Component
             strokeWidth={strokeWidth}
-            className={cn("size-4 shrink-0", className)}
+            className={cn("size-5 shrink-0", className)}
             {...props}
         />
     );

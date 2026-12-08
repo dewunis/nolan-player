@@ -54,4 +54,5 @@ nolan-player/
 └── vite.config.ts
 
 -- si on clique sur le button logout on doit quitter l'application 
--- Ajouter le toggle  btn aussi dans home header juste apre le refresh
+-- Ajouter le toggle theme  btn aussi dans home header juste apres le refresh
+-- catalog-query-keys.ts a la racine de iptv dans features c'est bon ca ? 

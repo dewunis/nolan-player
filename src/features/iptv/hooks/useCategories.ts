@@ -5,7 +5,7 @@ import { usePlaylistStore } from "@/features/playlists";
 
 import type { MediaType } from "@/core/iptv/catalog.types";
 
-import { catalogQueryKeys } from "../catalog-query-keys";
+import { catalogQueryKeys } from "../queries/catalog-query-keys";
 
 function useCategories(mediaType: MediaType) {
   const playlistId = usePlaylistStore((state) => state.activePlaylistId);

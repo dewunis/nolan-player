@@ -5,7 +5,7 @@ import { catalogRepository } from "@/infra/iptv/tauri-catalog.repository";
 
 import type { MediaType } from "@/core/iptv/catalog.types";
 
-import { catalogQueryKeys } from "../catalog-query-keys";
+import { catalogQueryKeys } from "../queries/catalog-query-keys";
 
 type UseCatalogOptions = {
   mediaType: MediaType;

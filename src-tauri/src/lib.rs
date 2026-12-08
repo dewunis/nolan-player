@@ -2,6 +2,7 @@ mod credentials;
 mod database;
 mod iptv;
 mod playlists;
+mod system;
 
 use iptv::sync::state::SyncState;
 use tauri::Manager;
@@ -44,6 +45,7 @@ pub fn run() {
             iptv::sync::commands::get_sync_status,
             iptv::queries::commands::get_categories,
             iptv::queries::commands::get_catalog_items,
+            system::commands::exit_application,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

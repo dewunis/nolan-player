@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { iptvRepository } from "@/infra/iptv/tauri-iptv.repository";
-import { catalogQueryKeys } from "../catalog-query-keys";
+import { catalogQueryKeys } from "../queries/catalog-query-keys";
 
 function usePlaylistSync() {
   const queryClient = useQueryClient();
