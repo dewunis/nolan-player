@@ -1,4 +1,5 @@
 mod credentials;
+mod iptv;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -8,6 +9,7 @@ pub fn run() {
             credentials::save_credential,
             credentials::get_credential,
             credentials::delete_credential,
+            iptv::commands::get_iptv_summary,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

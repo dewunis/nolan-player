@@ -1,11 +1,13 @@
 import { Card } from "@/components/ui/card";
 import { Link } from "react-router";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type HomeMediaCardProps = {
     title: string;
     description: string;
     image: string;
     to: string;
+    isLoading?: boolean;
 };
 
 function HomeMediaCard({
@@ -13,6 +15,7 @@ function HomeMediaCard({
     description,
     image,
     to,
+    isLoading,
 }: HomeMediaCardProps) {
     return (
         <Link
@@ -44,9 +47,13 @@ function HomeMediaCard({
                         {title}
                     </h2>
 
-                    <p className="text-sm text-muted-foreground group-hover:text-primary-foreground/70">
-                        {description}
-                    </p>
+                    {isLoading ? (
+                        <Skeleton className="h-5 w-28" />
+                    ) : (
+                        <p className="text-sm text-muted-foreground group-hover:text-primary-foreground/70">
+                            {description}
+                        </p>
+                    )}
                 </div>
             </Card>
         </Link>

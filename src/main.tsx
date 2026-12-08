@@ -1,3 +1,4 @@
+import { QueryProvider } from "@/app/providers/QueryProvider";
 import { initializeWindow } from "@/lib/window";
 import { ThemeProvider } from "@/app/providers/ThemeProvider";
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -11,11 +12,13 @@ initializeWindow().catch(console.error);
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <ThemeProvider>
-      <TooltipProvider delay={300}>
-        <HashRouter>
-          <App />
-        </HashRouter>
-      </TooltipProvider>
+      <QueryProvider>
+        <TooltipProvider delay={300}>
+          <HashRouter>
+            <App />
+          </HashRouter>
+        </TooltipProvider>
+      </QueryProvider>
     </ThemeProvider>
   </React.StrictMode>,
 );

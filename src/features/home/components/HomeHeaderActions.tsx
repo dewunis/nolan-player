@@ -5,9 +5,20 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { cn } from "cn";
 import { LogOut, RefreshCcw } from "lucide-react";
 
-function HomeHeaderActions() {
+type HomeHeaderActionsProps = {
+    onRefresh: () => void;
+    isRefreshing?: boolean;
+    canRefresh?: boolean;
+};
+
+function HomeHeaderActions({
+    onRefresh,
+    isRefreshing = false,
+    canRefresh = true,
+}: HomeHeaderActionsProps) {
     return (
         <div className="flex items-center gap-x-2">
             <Tooltip>
@@ -17,13 +28,22 @@ function HomeHeaderActions() {
                             variant="ghost"
                             size="icon-lg"
                             aria-label="Actualiser"
-                            className="text-muted-foreground hover:bg-accent hover:text-primary"
+                            disabled={!canRefresh || isRefreshing}
+                            onClick={onRefresh}
+                            className="
+                                text-muted-foreground
+                                hover:bg-accent
+                                hover:text-primary
+                            "
                         />
                     }
                 >
                     <Icon
                         icon={RefreshCcw}
-                        className="size-5"
+                        className={cn(
+                            "size-5",
+                            isRefreshing && "animate-spin"
+                        )}
                     />
                 </TooltipTrigger>
 
