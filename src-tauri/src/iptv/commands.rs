@@ -1,14 +1,17 @@
-use super::catalog_service::CatalogService;
+use std::time::Instant;
+
 use sqlx::SqlitePool;
 use tauri::State;
 
+use crate::{credentials::get_credential, playlists::repository::PlaylistRepository};
+
 use super::{
     auth::{authenticate, ensure_active},
+    catalog_service::CatalogService,
     client::XtreamClient,
     models::{IptvAccount, IptvSummary},
+    repositories::CatalogRepository,
 };
-
-use crate::{credentials::get_credential, playlists::repository::PlaylistRepository};
 
 #[tauri::command]
 pub async fn validate_iptv_credentials(
@@ -48,7 +51,12 @@ pub async fn get_iptv_summary(
 
     ensure_active(&account)?;
 
+    // Fetch remote catalog
+    let download_started = Instant::now();
+
     let catalog = CatalogService::fetch(&client).await?;
+
+    let download_duration = download_started.elapsed();
 
     let statistics = catalog.statistics();
 
@@ -63,6 +71,28 @@ pub async fn get_iptv_summary(
     println!("[Catalog] Total items: {}", catalog.total_items());
 
     println!("[Catalog] Total categories: {}", catalog.total_categories());
+
+    println!("[Catalog] Download duration: {:?}", download_duration);
+
+    // Persist catalog in SQLite
+    let persistence_started = Instant::now();
+
+    println!("[Database] Saving catalog...");
+
+    CatalogRepository::replace(pool.inner(), &playlist_id, &account, &catalog)
+        .await
+        .map_err(|error| {
+            eprintln!("[Database] Catalog persistence failed: {}", error);
+
+            "Impossible d'enregistrer le catalogue IPTV.".to_string()
+        })?;
+
+    println!("[Database] Catalog saved successfully.");
+
+    println!(
+        "[Database] Persistence duration: {:?}",
+        persistence_started.elapsed()
+    );
 
     Ok(IptvSummary {
         account,

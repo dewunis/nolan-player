@@ -4,3 +4,4 @@ pub mod client;
 pub mod commands;
 pub mod deserializers;
 pub mod models;
+pub mod repositories;
