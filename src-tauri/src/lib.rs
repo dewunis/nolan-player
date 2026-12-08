@@ -1,6 +1,7 @@
 mod credentials;
 mod database;
 mod iptv;
+mod player;
 mod playlists;
 mod system;
 

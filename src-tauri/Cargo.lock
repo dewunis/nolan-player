@@ -2659,6 +2659,7 @@ name = "nolan-player"
 version = "0.1.0"
 dependencies = [
  "keyring",
+ "libloading",
  "reqwest",
  "serde",
  "serde_json",
