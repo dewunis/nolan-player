@@ -10,11 +10,11 @@ use std::{
 
 use reqwest::Url;
 use sqlx::SqlitePool;
-use tokio::sync::watch;
+use tokio::sync::{broadcast, watch};
 
 use crate::player::{
     models::PlaybackRequest,
-    mpv::{MpvEvent, MpvProperty},
+    mpv::{MpvEvent, MpvProperty, interactions::PlayerInteraction},
     state::{PlaybackMedia, PlaybackSnapshot, PlaybackStateMachine, PlaybackStatus},
     stream_resolver::StreamResolver,
     worker::{PlayerCommand, PlayerWorker, PlayerWorkerEvent},
@@ -25,6 +25,8 @@ use super::{media::MediaRepository, session::PlaybackSession};
 const POSITION_UPDATE_INTERVAL: Duration = Duration::from_millis(250);
 
 const EVENT_RECEIVE_TIMEOUT: Duration = Duration::from_millis(100);
+
+const INTERACTION_CHANNEL_CAPACITY: usize = 32;
 
 struct EngineState {
     machine: PlaybackStateMachine,
@@ -40,9 +42,16 @@ impl Default for EngineState {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SessionInteraction {
+    pub session_id: u64,
+    pub action: PlayerInteraction,
+}
+
 struct SharedState {
     state: Mutex<EngineState>,
     snapshots: watch::Sender<PlaybackSnapshot>,
+    interactions: broadcast::Sender<SessionInteraction>,
 }
 
 impl SharedState {
@@ -74,9 +83,12 @@ impl PlaybackEngine {
 
         let (snapshots, _) = watch::channel(state.machine.snapshot().clone());
 
+        let (interactions, _) = broadcast::channel(INTERACTION_CHANNEL_CAPACITY);
+
         let shared = Arc::new(SharedState {
             state: Mutex::new(state),
             snapshots,
+            interactions,
         });
 
         Self {
@@ -119,6 +131,17 @@ impl PlaybackEngine {
 
     pub fn subscribe(&self) -> watch::Receiver<PlaybackSnapshot> {
         self.inner.shared.snapshots.subscribe()
+    }
+
+    pub(crate) fn subscribe_interactions(&self) -> broadcast::Receiver<SessionInteraction> {
+        self.inner.shared.interactions.subscribe()
+    }
+
+    pub(crate) fn is_interaction_current(&self, interaction: &SessionInteraction) -> bool {
+        let state = self.inner.shared.lock();
+
+        state.sessions.is_active_session(interaction.session_id)
+            && state.machine.snapshot().status.is_active()
     }
 
     pub async fn load(&self, pool: &SqlitePool, request: PlaybackRequest) -> Result<(), String> {
@@ -339,6 +362,7 @@ impl PlaybackEngine {
         events: Receiver<PlayerWorkerEvent>,
     ) {
         let mut last_publish = Instant::now();
+
         let mut pending_position = false;
 
         loop {
@@ -352,6 +376,19 @@ impl PlaybackEngine {
 
             match received {
                 Ok(event) => {
+                    // Forward native player interactions.
+                    if let PlayerWorkerEvent::Mpv {
+                        event: MpvEvent::Interaction { action },
+                    } = &event
+                    {
+                        if state.machine.snapshot().status.is_active() {
+                            let _ = shared.interactions.send(SessionInteraction {
+                                session_id,
+                                action: *action,
+                            });
+                        }
+                    }
+
                     let is_position_event = matches!(
                         &event,
                         PlayerWorkerEvent::Mpv {
@@ -373,6 +410,7 @@ impl PlaybackEngine {
                             shared.publish(&state);
 
                             last_publish = Instant::now();
+
                             pending_position = false;
                         }
                     }
@@ -403,6 +441,7 @@ impl PlaybackEngine {
                 shared.publish(&state);
 
                 last_publish = Instant::now();
+
                 pending_position = false;
             }
         }
@@ -427,6 +466,7 @@ impl PlaybackEngine {
             let mut state = self.inner.shared.lock();
 
             state.sessions.next_request();
+
             state.sessions.next_session();
 
             state
@@ -466,13 +506,16 @@ mod tests {
         let snapshot = engine.snapshot();
 
         assert_eq!(snapshot.status, PlaybackStatus::Idle);
+
         assert!(!snapshot.initialized);
+
         assert!(snapshot.media.is_none());
     }
 
     #[test]
     fn cloned_engine_shares_state() {
         let engine = PlaybackEngine::new(library_path());
+
         let clone = engine.clone();
 
         assert!(Arc::ptr_eq(&engine.inner, &clone.inner));
@@ -483,7 +526,9 @@ mod tests {
         let engine = PlaybackEngine::new(library_path());
 
         assert!(engine.play().is_err());
+
         assert!(engine.pause().is_err());
+
         assert!(engine.set_volume(50).is_err());
     }
 
@@ -499,6 +544,7 @@ mod tests {
             state.machine.handle_worker_event(&PlayerWorkerEvent::Mpv {
                 event: MpvEvent::PropertyChange {
                     property: MpvProperty::Volume,
+
                     value: MpvPropertyValue::Double(75.0),
                 },
             });
@@ -544,6 +590,96 @@ mod tests {
     }
 
     #[test]
+    fn obsolete_session_cannot_publish_interaction() {
+        let engine = PlaybackEngine::new(library_path());
+
+        let mut receiver = engine.subscribe_interactions();
+
+        let old_session = {
+            let mut state = engine.inner.shared.lock();
+
+            let old_session = state.sessions.next_session();
+
+            state.sessions.next_session();
+
+            old_session
+        };
+
+        let (tx, rx) = std::sync::mpsc::channel();
+
+        tx.send(PlayerWorkerEvent::Mpv {
+            event: MpvEvent::Interaction {
+                action: PlayerInteraction::ToggleFullscreen,
+            },
+        })
+        .unwrap();
+
+        drop(tx);
+
+        PlaybackEngine::consume_events(Arc::clone(&engine.inner.shared), old_session, rx);
+
+        assert!(matches!(
+            receiver.try_recv(),
+            Err(broadcast::error::TryRecvError::Empty)
+        ));
+    }
+
+    #[test]
+    fn active_session_publishes_each_interaction() {
+        let engine = PlaybackEngine::new(library_path());
+
+        let mut receiver = engine.subscribe_interactions();
+
+        let session = {
+            let mut state = engine.inner.shared.lock();
+
+            let session = state.sessions.next_session();
+
+            state.machine.begin_loading(PlaybackMedia {
+                playlist_id: "test-playlist".into(),
+                media_id: 1,
+                media_type: PlaybackMediaType::Live,
+                title: "Test".into(),
+            });
+
+            state.machine.handle_worker_event(&PlayerWorkerEvent::Mpv {
+                event: MpvEvent::FileLoaded,
+            });
+
+            state.machine.handle_worker_event(&PlayerWorkerEvent::Mpv {
+                event: MpvEvent::PlaybackRestart,
+            });
+
+            assert!(state.machine.snapshot().status.is_active());
+
+            session
+        };
+
+        let (tx, rx) = std::sync::mpsc::channel();
+
+        for _ in 0..2 {
+            tx.send(PlayerWorkerEvent::Mpv {
+                event: MpvEvent::Interaction {
+                    action: PlayerInteraction::ToggleFullscreen,
+                },
+            })
+            .unwrap();
+        }
+
+        tx.send(PlayerWorkerEvent::Stopped).unwrap();
+
+        PlaybackEngine::consume_events(Arc::clone(&engine.inner.shared), session, rx);
+
+        for _ in 0..2 {
+            let interaction = receiver.try_recv().unwrap();
+
+            assert_eq!(interaction.session_id, session);
+
+            assert_eq!(interaction.action, PlayerInteraction::ToggleFullscreen,);
+        }
+    }
+
+    #[test]
     fn engine_has_no_window_by_default() {
         let engine = PlaybackEngine::new(library_path());
 
@@ -564,6 +700,7 @@ mod tests {
         let engine = PlaybackEngine::new(library_path());
 
         assert!(engine.set_window_handle(0).is_err());
+
         assert!(engine.window_handle().is_none());
     }
 
@@ -604,6 +741,7 @@ mod tests {
         let deadline = Instant::now() + Duration::from_secs(60);
 
         let mut playing = false;
+
         let mut ended = false;
 
         let mut last_revision = None;
@@ -627,6 +765,7 @@ mod tests {
 
                 PlaybackStatus::Ended => {
                     ended = true;
+
                     break;
                 }
 
@@ -643,6 +782,7 @@ mod tests {
         engine.shutdown_blocking().unwrap();
 
         assert!(playing);
+
         assert!(ended);
     }
 }

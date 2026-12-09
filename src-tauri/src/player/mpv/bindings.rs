@@ -5,8 +5,15 @@ pub struct MpvHandle {
     _private: [u8; 0],
 }
 
+#[repr(C)]
+pub struct MpvEventClientMessage {
+    pub num_args: std::ffi::c_int,
+    pub args: *const *const std::ffi::c_char,
+}
+
 // Event identifiers
 
+pub const MPV_EVENT_CLIENT_MESSAGE: i32 = 16;
 pub const MPV_EVENT_NONE: c_int = 0;
 pub const MPV_EVENT_SHUTDOWN: c_int = 1;
 pub const MPV_EVENT_START_FILE: c_int = 6;

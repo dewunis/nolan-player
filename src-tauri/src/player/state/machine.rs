@@ -125,6 +125,13 @@ impl PlaybackStateMachine {
                 );
             }
 
+            // Native interactions are handled independently
+            // by the PlaybackEngine interaction channel.
+            // They must not modify the playback snapshot.
+            MpvEvent::Interaction { .. } => {
+                return false;
+            }
+
             _ => {
                 return false;
             }
@@ -433,7 +440,7 @@ impl PlaybackStateMachine {
 mod tests {
     use super::*;
 
-    use crate::player::models::PlaybackMediaType;
+    use crate::player::{models::PlaybackMediaType, mpv::interactions::PlayerInteraction};
 
     fn media() -> PlaybackMedia {
         PlaybackMedia {
@@ -473,7 +480,7 @@ mod tests {
         assert!(machine.snapshot().media.is_none());
         assert!(machine.snapshot().error.is_none());
 
-        assert_eq!(machine.snapshot().revision, 0);
+        assert_eq!(machine.snapshot().revision, 0,);
     }
 
     #[test]
@@ -551,6 +558,7 @@ mod tests {
         let mut machine = playing_machine();
 
         machine.update_buffering(true);
+
         machine.update_paused(true);
 
         assert_eq!(machine.snapshot().status, PlaybackStatus::Paused,);
@@ -607,7 +615,7 @@ mod tests {
 
         let error = machine.snapshot().error.as_ref().unwrap();
 
-        assert_eq!(error.code, Some(-13));
+        assert_eq!(error.code, Some(-13),);
 
         assert_eq!(error.message, "Loading failed",);
     }
@@ -625,6 +633,7 @@ mod tests {
         assert_eq!(machine.snapshot().status, PlaybackStatus::Error,);
 
         assert!(!machine.snapshot().initialized);
+
         assert!(machine.snapshot().error.is_some());
     }
 
@@ -662,6 +671,7 @@ mod tests {
         assert_eq!(machine.snapshot().speed, Some(1.5),);
 
         assert!(machine.snapshot().initialized);
+
         assert!(machine.snapshot().media.is_none());
     }
 
@@ -697,8 +707,11 @@ mod tests {
         machine.update_speed(Some(-1.0));
 
         assert!(machine.snapshot().volume.is_none());
+
         assert!(machine.snapshot().duration.is_none());
+
         assert!(machine.snapshot().position.is_none());
+
         assert!(machine.snapshot().speed.is_none());
     }
 
@@ -799,5 +812,47 @@ mod tests {
         assert!(!changed);
 
         assert_eq!(machine.snapshot().revision, revision,);
+    }
+
+    #[test]
+    fn native_interactions_do_not_modify_snapshot() {
+        let mut machine = playing_machine();
+
+        machine.update_volume(65.0);
+        machine.update_position(Some(120.0));
+
+        let revision = machine.snapshot().revision;
+
+        let interactions = [
+            PlayerInteraction::ToggleFullscreen,
+            PlayerInteraction::ExitFullscreen,
+            PlayerInteraction::TogglePip,
+        ];
+
+        for action in interactions {
+            let changed = machine.handle_worker_event(&PlayerWorkerEvent::Mpv {
+                event: MpvEvent::Interaction { action },
+            });
+
+            assert!(!changed);
+
+            assert_eq!(machine.snapshot().revision, revision,);
+
+            assert_eq!(machine.snapshot().status, PlaybackStatus::Playing,);
+
+            assert_eq!(machine.snapshot().volume, Some(65.0),);
+
+            assert_eq!(machine.snapshot().position, Some(120.0),);
+
+            assert!(!machine.snapshot().paused);
+
+            assert!(!machine.snapshot().buffering);
+
+            assert!(machine.snapshot().initialized);
+
+            assert!(machine.snapshot().error.is_none());
+
+            assert_eq!(machine.snapshot().media.as_ref().unwrap().media_id, 1250,);
+        }
     }
 }

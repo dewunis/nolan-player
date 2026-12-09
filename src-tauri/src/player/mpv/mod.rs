@@ -1,7 +1,9 @@
 mod bindings;
+mod client_message;
 mod context;
 mod error;
 mod events;
+pub mod interactions;
 mod library;
 mod properties;
 

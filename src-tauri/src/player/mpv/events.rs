@@ -1,6 +1,6 @@
-use serde::Serialize;
-
+use super::interactions::PlayerInteraction;
 use super::properties::{MpvProperty, MpvPropertyValue};
+use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,6 +42,9 @@ pub enum MpvEvent {
         value: MpvPropertyValue,
     },
 
+    Interaction {
+        action: PlayerInteraction,
+    },
     VideoReconfig,
 
     AudioReconfig,

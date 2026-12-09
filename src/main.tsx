@@ -24,6 +24,10 @@ import {
 } from "@/app/providers/QueryProvider";
 
 import {
+    PlayerInteractionProvider,
+} from "@/app/providers/PlayerInteractionProvider";
+
+import {
     PlaylistProvider,
 } from "@/app/providers/PlaylistProvider";
 
@@ -74,21 +78,23 @@ function Root() {
     }
 
     return (
-        <ThemeProvider>
-            <AppWindowProvider>
-                <QueryProvider>
-                    <TooltipProvider>
-                        <PlaylistProvider>
-                            <PlayerProvider>
-                                <HashRouter>
-                                    <App />
-                                </HashRouter>
-                            </PlayerProvider>
-                        </PlaylistProvider>
-                    </TooltipProvider>
-                </QueryProvider>
-            </AppWindowProvider>
-        </ThemeProvider>
+<ThemeProvider>
+    <AppWindowProvider>
+        <QueryProvider>
+            <TooltipProvider>
+                <PlaylistProvider>
+                    <PlayerProvider>
+                        <PlayerInteractionProvider>
+                            <HashRouter>
+                                <App />
+                            </HashRouter>
+                        </PlayerInteractionProvider>
+                    </PlayerProvider>
+                </PlaylistProvider>
+            </TooltipProvider>
+        </QueryProvider>
+    </AppWindowProvider>
+</ThemeProvider>
     );
 }
 

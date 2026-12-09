@@ -23,6 +23,7 @@ impl MpvContext {
     pub fn new(library_path: &Path) -> Result<Self, MpvError> {
         Self::with_window(library_path, None)
     }
+
     pub fn with_window(
         library_path: &Path,
         window_handle: Option<usize>,
@@ -178,6 +179,16 @@ impl MpvContext {
 
             MPV_EVENT_QUEUE_OVERFLOW => MpvEvent::QueueOverflow,
 
+            MPV_EVENT_CLIENT_MESSAGE => {
+                match unsafe { super::client_message::decode_interaction(event.data) } {
+                    Some(action) => MpvEvent::Interaction { action },
+
+                    None => MpvEvent::Unknown {
+                        event_id: MPV_EVENT_CLIENT_MESSAGE,
+                    },
+                }
+            }
+
             event_id => MpvEvent::Unknown { event_id },
         }
     }
@@ -193,10 +204,15 @@ impl MpvContext {
 
         let reason = match data.reason {
             MPV_END_FILE_REASON_EOF => MpvEndReason::Eof,
+
             MPV_END_FILE_REASON_STOP => MpvEndReason::Stop,
+
             MPV_END_FILE_REASON_QUIT => MpvEndReason::Quit,
+
             MPV_END_FILE_REASON_ERROR => MpvEndReason::Error,
+
             MPV_END_FILE_REASON_REDIRECT => MpvEndReason::Redirect,
+
             value => MpvEndReason::Unknown(value),
         };
 
@@ -302,6 +318,32 @@ mod tests {
         println!("MPV API version: {major}.{minor}");
 
         assert_eq!(major, 2);
+    }
+
+    #[test]
+    #[ignore = "Requires the native libmpv DLL"]
+    fn receive_native_interaction() {
+        use crate::player::mpv::interactions::PlayerInteraction;
+
+        let mut context = MpvContext::new(&library_path()).unwrap();
+
+        context
+            .command(&["script-message", "nolan-player", "toggle-fullscreen"])
+            .unwrap();
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+
+        while Instant::now() < deadline {
+            let event = context.wait_event(Duration::from_millis(100));
+
+            if let MpvEvent::Interaction { action } = event {
+                assert_eq!(action, PlayerInteraction::ToggleFullscreen);
+
+                return;
+            }
+        }
+
+        panic!("Native interaction was not received");
     }
 
     #[test]
