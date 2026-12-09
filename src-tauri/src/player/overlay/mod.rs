@@ -1,10 +1,17 @@
 pub mod commands;
+mod visibility;
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+
+use visibility::OverlayVisibility;
 
 pub const OVERLAY_LABEL: &str = "player-overlay";
 
 pub fn initialize(app: &AppHandle) -> Result<(), String> {
+    if !app.manage(OverlayVisibility::new()) {
+        return Err("Le service de visibilité est déjà enregistré.".into());
+    }
+
     let main = app
         .get_webview_window("main")
         .ok_or_else(|| "Fenêtre principale introuvable.".to_string())?;
@@ -13,7 +20,7 @@ pub fn initialize(app: &AppHandle) -> Result<(), String> {
         .parent(&main)
         .map_err(|error| error.to_string())?
         .title("Nolan Player Controls")
-        .inner_size(640.0, 80.0)
+        .inner_size(640.0, 58.0)
         .decorations(false)
         .transparent(true)
         .resizable(false)

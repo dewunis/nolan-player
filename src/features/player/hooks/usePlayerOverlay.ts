@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import { overlayService } from "@/infra/player/tauri-overlay.service";
 
 interface UsePlayerOverlayOptions {
@@ -7,7 +6,7 @@ interface UsePlayerOverlayOptions {
   onReload: () => void;
 }
 
-const SYNC_INTERVAL = 100;
+const SYNC_INTERVAL = 50;
 
 export function usePlayerOverlay({
   enabled,
@@ -17,6 +16,7 @@ export function usePlayerOverlay({
 
   useEffect(() => {
     let disposed = false;
+
     let unsubscribe: (() => void) | undefined;
 
     async function subscribe() {
@@ -25,7 +25,6 @@ export function usePlayerOverlay({
 
         if (disposed) {
           cleanup();
-
           return;
         }
 
@@ -46,6 +45,8 @@ export function usePlayerOverlay({
 
   useEffect(() => {
     if (!enabled) {
+      void overlayService.synchronize(false).catch(console.error);
+
       return;
     }
 
@@ -76,18 +77,28 @@ export function usePlayerOverlay({
       }
     }
 
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden") {
+        void overlayService.synchronize(false).catch(console.error);
+
+        return;
+      }
+
+      void synchronize();
+    }
+
     void synchronize();
 
     const intervalId = window.setInterval(synchronize, SYNC_INTERVAL);
 
-    document.addEventListener("visibilitychange", synchronize);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       disposed = true;
 
       window.clearInterval(intervalId);
 
-      document.removeEventListener("visibilitychange", synchronize);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
 
       void overlayService.synchronize(false).catch(console.error);
     };

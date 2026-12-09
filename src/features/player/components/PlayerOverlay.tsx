@@ -16,7 +16,9 @@ export function PlayerOverlay() {
     const pip = usePictureInPicture();
 
     function handleReload() {
-        void overlayService.reload().catch(console.error);
+        void overlayService
+            .reload()
+            .catch(console.error);
     }
 
     function handlePictureInPicture() {
@@ -25,8 +27,8 @@ export function PlayerOverlay() {
 
     return (
         <div
-            className="flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-black/75 px-2 text-white"
-            title={pip.error ?? undefined}
+            className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-black/75 px-2 text-white"
+            title={pip.error ?? player.commandError ?? undefined}
         >
             <PlayerControls
                 variant="overlay"
