@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 
-import { LoaderCircle, MonitorPlay } from "lucide-react";
+import {
+    LoaderCircle,
+    MonitorPlay,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -33,7 +36,7 @@ export function NativeVideoSurface({
             className={cn(
                 "relative flex aspect-video w-full",
                 "items-center justify-center",
-                "overflow-hidden bg-black text-white",
+                "overflow-hidden rounded-xl bg-black text-white",
                 className
             )}
         >

@@ -21,13 +21,23 @@ import { Separator } from "@/components/ui/separator";
 
 import { Icon } from "@/components/common/Icon";
 
-import type { CatalogItem } from "@/core/iptv/catalog.types";
+import type {
+    CatalogItem,
+} from "@/core/iptv/catalog.types";
 
-import { NativeVideoSurface } from "@/features/player";
+import {
+    NativeVideoSurface,
+    PlayerControls,
+    usePlayerOverlay,
+} from "@/features/player";
 
-import { usePlaylistStore } from "@/features/playlists";
+import {
+    usePlaylistStore,
+} from "@/features/playlists";
 
-import { useLivePlayback } from "../hooks/useLivePlayback";
+import {
+    useLivePlayback,
+} from "../hooks/useLivePlayback";
 
 import { ChannelLogo } from "./ChannelLogo";
 import { LivePlaybackStatus } from "./LivePlaybackStatus";
@@ -80,17 +90,45 @@ function SelectedChannelPreview({
         streamFormat: "ts",
     });
 
+    const overlay = usePlayerOverlay({
+        enabled:
+            surfaceReady &&
+            playback.connected &&
+            playback.isCurrentMedia,
+        onReload: playback.retry,
+    });
+
     return (
-        <ScrollArea className="h-full min-h-0 min-w-0">
-            <div className="flex flex-col gap-5 p-5">
-                {/* Video player */}
-                <div className="flex flex-col gap-3">
-                    <div className="overflow-hidden rounded-lg border bg-black">
-                        <NativeVideoSurface
-                            enabled={true}
-                            onReadyChange={setSurfaceReady}
-                        />
-                    </div>
+        <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+
+            {/* Fixed video player */}
+            <div className="flex shrink-0 flex-col gap-3 p-5 pb-3">
+
+                <NativeVideoSurface
+                    enabled
+                    className="rounded-xl"
+                    onReadyChange={setSurfaceReady}
+                />
+
+                {/* Fallback controls during overlay validation */}
+                <PlayerControls
+                    isLive
+                    isCurrentMedia={playback.isCurrentMedia}
+                    isLoading={playback.isLoading}
+                    onReload={playback.retry}
+                />
+
+                {overlay.error && (
+                    <p className="text-xs text-destructive">
+                        {overlay.error}
+                    </p>
+                )}
+
+            </div>
+
+            {/* Scrollable channel details */}
+            <ScrollArea className="min-h-0 min-w-0 flex-1">
+                <div className="flex flex-col gap-5 px-5 pb-5">
 
                     <LivePlaybackStatus
                         connected={playback.connected}
@@ -103,82 +141,81 @@ function SelectedChannelPreview({
                         error={playback.error}
                         onRetry={playback.retry}
                     />
-                </div>
 
-                {/* Channel information */}
-                <div className="flex min-w-0 items-center gap-4">
-                    <ChannelLogo
-                        name={channel.name}
-                        image={channel.image}
-                        className="size-16 shrink-0"
-                    />
-
-                    <div className="flex min-w-0 flex-1 flex-col gap-2">
-                        <h2 className="truncate text-xl font-semibold">
-                            {channel.name}
-                        </h2>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="secondary">
-                                <span className="size-2 rounded-full bg-red-500" />
-
-                                Live TV
-                            </Badge>
-
-                            {channel.tvArchive && (
-                                <Badge variant="outline">
-                                    <Icon
-                                        icon={Clock}
-                                        className="size-3"
-                                    />
-
-                                    Catch-up
-
-                                    {channel.tvArchiveDuration > 0 &&
-                                        ` · ${channel.tvArchiveDuration} j`}
-                                </Badge>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                <Separator />
-
-                {/* Electronic Program Guide */}
-                <section className="flex flex-col gap-4">
-                    <div className="flex items-center gap-2">
-                        <Icon
-                            icon={CalendarDays}
-                            className="size-5 text-muted-foreground"
+                    <div className="flex min-w-0 items-center gap-4">
+                        <ChannelLogo
+                            name={channel.name}
+                            image={channel.image}
+                            className="size-16 shrink-0"
                         />
 
-                        <h3 className="text-base font-semibold">
-                            Programme TV
-                        </h3>
+                        <div className="flex min-w-0 flex-1 flex-col gap-2">
+                            <h2 className="truncate text-xl font-semibold">
+                                {channel.name}
+                            </h2>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Badge variant="secondary">
+                                    <span className="size-2 rounded-full bg-red-500" />
+
+                                    Live TV
+                                </Badge>
+
+                                {channel.tvArchive && (
+                                    <Badge variant="outline">
+                                        <Icon
+                                            icon={Clock}
+                                            className="size-3"
+                                        />
+
+                                        Catch-up
+
+                                        {channel.tvArchiveDuration > 0 &&
+                                            ` · ${channel.tvArchiveDuration} j`}
+                                    </Badge>
+                                )}
+                            </div>
+                        </div>
                     </div>
 
-                    <div className="rounded-lg border bg-card">
-                        <Empty className="min-h-40">
-                            <EmptyHeader>
-                                <EmptyMedia variant="icon">
-                                    <Icon className="siz-6" icon={CalendarDays} />
-                                </EmptyMedia>
+                    <Separator />
 
-                                <EmptyTitle>
-                                    Programme indisponible
-                                </EmptyTitle>
+                    <section className="flex flex-col gap-4">
+                        <div className="flex items-center gap-2">
+                            <Icon
+                                icon={CalendarDays}
+                                className="size-5 text-muted-foreground"
+                            />
 
-                                <EmptyDescription>
-                                    Les informations du programme
-                                    TV seront disponibles
-                                    prochainement.
-                                </EmptyDescription>
-                            </EmptyHeader>
-                        </Empty>
-                    </div>
-                </section>
-            </div>
-        </ScrollArea>
+                            <h3 className="text-base font-semibold">
+                                Programme TV
+                            </h3>
+                        </div>
+
+                        <div className="rounded-lg border bg-card">
+                            <Empty className="min-h-40">
+                                <EmptyHeader>
+                                    <EmptyMedia variant="icon">
+                                        <Icon icon={CalendarDays} />
+                                    </EmptyMedia>
+
+                                    <EmptyTitle>
+                                        Programme indisponible
+                                    </EmptyTitle>
+
+                                    <EmptyDescription>
+                                        Les informations du programme
+                                        TV seront disponibles
+                                        prochainement.
+                                    </EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
+                        </div>
+                    </section>
+
+                </div>
+            </ScrollArea>
+        </div>
     );
 }
 

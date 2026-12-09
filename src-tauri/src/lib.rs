@@ -32,16 +32,23 @@ pub fn run() {
 
             println!("[Database] Migrations applied successfully.");
 
+            // Initialize the native playback engine.
             player::runtime::initialize(app.handle()).map_err(std::io::Error::other)?;
+
+            // Initialize the player overlay.
+            #[cfg(target_os = "windows")]
+            if let Err(error) = player::overlay::initialize(app.handle()) {
+                eprintln!("[Overlay] Initialization failed: {error}");
+            }
 
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            // Secure credential storage
+            // Secure credentials
             credentials::save_credential,
             credentials::get_credential,
             credentials::delete_credential,
-            // Playlist management
+            // Playlists
             playlists::commands::get_playlists,
             playlists::commands::get_playlist,
             playlists::commands::create_playlist,
@@ -50,10 +57,10 @@ pub fn run() {
             // IPTV authentication
             iptv::commands::validate_iptv_credentials,
             iptv::commands::get_iptv_summary,
-            // IPTV synchronization
+            // Synchronization
             iptv::sync::commands::sync_playlist,
             iptv::sync::commands::get_sync_status,
-            // IPTV catalog
+            // Catalog
             iptv::queries::commands::get_categories,
             iptv::queries::commands::get_catalog_items,
             // Playback engine
@@ -70,6 +77,9 @@ pub fn run() {
             player::surface::commands::player_surface_update,
             #[cfg(target_os = "windows")]
             player::surface::commands::player_surface_hide,
+            // Player overlay
+            #[cfg(target_os = "windows")]
+            player::overlay::commands::player_overlay_sync,
             // Application lifecycle
             system::commands::exit_application,
         ])

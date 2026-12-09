@@ -1,0 +1,14 @@
+html.player-overlay,
+html.player-overlay body,
+html.player-overlay #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: transparent !important;
+}
+
+html.player-overlay body {
+    user-select: none;
+}

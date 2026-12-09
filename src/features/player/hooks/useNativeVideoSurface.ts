@@ -5,19 +5,17 @@ import {
   type SurfaceBounds,
 } from "@/infra/player/tauri-surface.service";
 
-const SYNC_INTERVAL = 100;
-
-function sameBounds(a: SurfaceBounds | null, b: SurfaceBounds): boolean {
-  if (!a) {
-    return false;
-  }
-
+function sameBounds(
+  previous: SurfaceBounds | null,
+  next: SurfaceBounds,
+): boolean {
   return (
-    a.x === b.x &&
-    a.y === b.y &&
-    a.width === b.width &&
-    a.height === b.height &&
-    a.scaleFactor === b.scaleFactor
+    previous !== null &&
+    previous.x === next.x &&
+    previous.y === next.y &&
+    previous.width === next.width &&
+    previous.height === next.height &&
+    previous.scaleFactor === next.scaleFactor
   );
 }
 
@@ -25,7 +23,6 @@ export function useNativeVideoSurface(enabled: boolean = true) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [isReady, setIsReady] = useState(false);
-
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -40,29 +37,36 @@ export function useNativeVideoSurface(enabled: boolean = true) {
 
     let disposed = false;
     let updating = false;
+    let pending = false;
     let hidden = true;
+    let frameId = 0;
 
     let previousBounds: SurfaceBounds | null = null;
 
     async function synchronize() {
-      if (disposed || updating || !element) {
+      if (disposed) {
         return;
       }
 
-      const rect = element.getBoundingClientRect();
-
-      const visible =
-        document.visibilityState === "visible" &&
-        rect.width > 0 &&
-        rect.height > 0 &&
-        rect.top >= 0 &&
-        rect.left >= 0 &&
-        rect.bottom <= window.innerHeight &&
-        rect.right <= window.innerWidth;
+      if (updating) {
+        pending = true;
+        return;
+      }
 
       updating = true;
 
       try {
+        const rect = element!.getBoundingClientRect();
+
+        const visible =
+          document.visibilityState === "visible" &&
+          rect.width > 0 &&
+          rect.height > 0 &&
+          rect.top >= -1 &&
+          rect.left >= -1 &&
+          rect.bottom <= window.innerHeight + 1 &&
+          rect.right <= window.innerWidth + 1;
+
         if (!visible) {
           if (!hidden) {
             await surfaceService.hide();
@@ -98,22 +102,68 @@ export function useNativeVideoSurface(enabled: boolean = true) {
         setError(null);
         setIsReady(true);
       } catch (error) {
+        previousBounds = null;
+
         if (!disposed) {
           setError(error instanceof Error ? error.message : String(error));
         }
       } finally {
         updating = false;
+
+        if (pending && !disposed) {
+          pending = false;
+          schedule();
+        }
       }
     }
 
-    void synchronize();
+    function schedule() {
+      if (disposed) {
+        return;
+      }
 
-    const intervalId = window.setInterval(synchronize, SYNC_INTERVAL);
+      cancelAnimationFrame(frameId);
+
+      frameId = requestAnimationFrame(() => {
+        void synchronize();
+      });
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden") {
+        cancelAnimationFrame(frameId);
+        void synchronize();
+      } else {
+        schedule();
+      }
+    }
+
+    const observer = new ResizeObserver(schedule);
+
+    observer.observe(element);
+
+    if (element.parentElement) {
+      observer.observe(element.parentElement);
+    }
+
+    window.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule, true);
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    schedule();
 
     return () => {
       disposed = true;
 
-      window.clearInterval(intervalId);
+      observer.disconnect();
+
+      cancelAnimationFrame(frameId);
+
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, true);
+
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
 
       void surfaceService.hide().catch((error) => {
         console.error("[NativeSurface]", error);

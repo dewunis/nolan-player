@@ -5,6 +5,7 @@ use std::{
 
 use windows_sys::Win32::{
     Foundation::HWND,
+    Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, SetWindowRgn},
     UI::WindowsAndMessaging::{
         CreateWindowExW, HWND_TOP, IsWindow, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos,
         ShowWindow, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
@@ -14,10 +15,12 @@ use windows_sys::Win32::{
 use super::bounds::PhysicalBounds;
 
 const SS_BLACKRECT: u32 = 0x00000004;
+const CORNER_RADIUS: i32 = 10;
 
 #[derive(Default)]
 pub struct NativeVideoSurface {
     handle: Mutex<Option<usize>>,
+    region_size: Mutex<Option<(usize, i32, i32)>>,
 }
 
 impl NativeVideoSurface {
@@ -44,7 +47,7 @@ impl NativeVideoSurface {
         }
 
         if !Self::is_valid_window(parent) {
-            return Err("Fenêtre parente invalide.".to_string());
+            return Err("Fenêtre parente invalide.".into());
         }
 
         let class_name: Vec<u16> = "STATIC".encode_utf16().chain(Some(0)).collect();
@@ -77,9 +80,49 @@ impl NativeVideoSurface {
 
         *handle = Some(hwnd);
 
+        if let Ok(mut region_size) = self.region_size.lock() {
+            *region_size = None;
+        }
+
         println!("[Surface] Native video surface created.");
 
         Ok(hwnd)
+    }
+
+    fn apply_rounded_corners(&self, hwnd: usize, width: i32, height: i32) -> Result<(), String> {
+        let mut region_size = self
+            .region_size
+            .lock()
+            .map_err(|_| "Région vidéo indisponible.".to_string())?;
+
+        let size = (hwnd, width, height);
+
+        if *region_size == Some(size) {
+            return Ok(());
+        }
+
+        let diameter = (CORNER_RADIUS * 2).min(width).min(height).max(1);
+
+        let region = unsafe { CreateRoundRectRgn(0, 0, width, height, diameter, diameter) };
+
+        if region.is_null() {
+            return Err("Impossible de créer la région vidéo.".into());
+        }
+
+        let result = unsafe { SetWindowRgn(hwnd as HWND, region, 1) };
+
+        if result == 0 {
+            unsafe {
+                DeleteObject(region);
+            }
+
+            return Err("Impossible d'arrondir la surface vidéo.".into());
+        }
+
+        // Windows owns the region after SetWindowRgn succeeds.
+        *region_size = Some(size);
+
+        Ok(())
     }
 
     pub(super) fn update_bounds(
@@ -107,6 +150,8 @@ impl NativeVideoSurface {
                 std::io::Error::last_os_error()
             ));
         }
+
+        self.apply_rounded_corners(hwnd, bounds.width, bounds.height)?;
 
         Ok(())
     }
