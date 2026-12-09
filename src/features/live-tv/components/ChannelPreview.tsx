@@ -1,15 +1,7 @@
-import {
-    useEffect,
-    useState,
-} from "react";
-
-import {
-    Clock,
-    Tv,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Clock, Tv } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-
 import { Badge } from "@/components/ui/badge";
 
 import {
@@ -19,8 +11,6 @@ import {
     EmptyTitle,
     EmptyDescription,
 } from "@/components/ui/empty";
-
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 import { Icon } from "@/components/common/Icon";
 
@@ -35,10 +25,7 @@ import {
 } from "@/features/player";
 
 import { usePlaylistStore } from "@/features/playlists";
-
-import {
-    fullscreenService,
-} from "@/infra/player/tauri-fullscreen.service";
+import { fullscreenService } from "@/infra/player/tauri-fullscreen.service";
 
 import { useLivePlayback } from "../hooks/useLivePlayback";
 
@@ -67,8 +54,7 @@ function EmptyChannelPreview() {
                     </EmptyTitle>
 
                     <EmptyDescription>
-                        Sélectionnez une chaîne pour
-                        commencer à regarder.
+                        Sélectionnez une chaîne pour commencer à regarder.
                     </EmptyDescription>
                 </EmptyHeader>
             </Empty>
@@ -83,8 +69,7 @@ function SelectedChannelPreview({
         (state) => state.activePlaylistId
     );
 
-    const [surfaceReady, setSurfaceReady] =
-        useState(false);
+    const [surfaceReady, setSurfaceReady] = useState(false);
 
     const fullscreen = useFullscreen();
 
@@ -115,8 +100,7 @@ function SelectedChannelPreview({
                 .isFullscreen()
                 .then((active) => {
                     if (active) {
-                        return fullscreenService
-                            .setFullscreen(false);
+                        return fullscreenService.setFullscreen(false);
                     }
                 })
                 .catch(console.error);
@@ -130,52 +114,55 @@ function SelectedChannelPreview({
                 fullscreen.isFullscreen && "bg-black"
             )}
         >
-            {/* Native video player */}
             <div
                 className={cn(
-                    "flex min-w-0 flex-col",
+                    "flex min-h-0 min-w-0 flex-1 flex-col",
                     fullscreen.isFullscreen
-                        ? "min-h-0 flex-1"
-                        : "shrink-0 gap-3 p-5 pb-3"
+                        ? "gap-0"
+                        : "gap-4 p-5"
                 )}
             >
-                <NativeVideoSurface
-                    enabled
-                    className={
-                        fullscreen.isFullscreen
-                            ? "h-full min-h-0 flex-1 aspect-auto rounded-none"
-                            : "aspect-video rounded-xl"
-                    }
-                    onReadyChange={setSurfaceReady}
-                />
+                {/* Video area */}
+                <div
+                    className={cn(
+                        "flex min-h-0 min-w-0 flex-1 items-center justify-center",
+                        !fullscreen.isFullscreen && "@container/player"
+                    )}
+                >
+                    <NativeVideoSurface
+                        enabled
+                        className={
+                            fullscreen.isFullscreen
+                                ? "h-full w-full aspect-auto rounded-none"
+                                : "aspect-video w-full max-h-full rounded-xl"
+                        }
+                        onReadyChange={setSurfaceReady}
+                    />
+                </div>
 
                 {/* Fallback controls */}
                 {overlay.error && (
-                    <PlayerControls
-                        isLive
-                        isCurrentMedia={
-                            playback.isCurrentMedia
-                        }
-                        isLoading={playback.isLoading}
-                        isFullscreen={
-                            fullscreen.isFullscreen
-                        }
-                        onReload={playback.retry}
-                        onFullscreen={() => {
-                            void fullscreen.toggle();
-                        }}
-                    />
+                    <div className="shrink-0">
+                        <PlayerControls
+                            isLive
+                            isCurrentMedia={playback.isCurrentMedia}
+                            isLoading={playback.isLoading}
+                            isFullscreen={fullscreen.isFullscreen}
+                            onReload={playback.retry}
+                            onFullscreen={() => {
+                                void fullscreen.toggle();
+                            }}
+                        />
+                    </div>
                 )}
-            </div>
 
-            {/* Channel details */}
-            <ScrollArea
-                className={cn(
-                    "min-h-0 min-w-0 flex-1",
-                    fullscreen.isFullscreen && "hidden"
-                )}
-            >
-                <div className="flex flex-col gap-5 px-5 pb-5">
+                {/* Channel details */}
+                <div
+                    className={cn(
+                        "flex shrink-0 flex-col gap-4",
+                        fullscreen.isFullscreen && "hidden"
+                    )}
+                >
                     <LivePlaybackStatus
                         connected={playback.connected}
                         surfaceReady={playback.surfaceReady}
@@ -188,16 +175,15 @@ function SelectedChannelPreview({
                         onRetry={playback.retry}
                     />
 
-                    {/* Channel information */}
-                    <div className="flex min-w-0 items-center gap-4">
+                    <div className="flex min-w-0 items-center gap-4 rounded-xl border bg-card p-4">
                         <ChannelLogo
                             name={channel.name}
                             image={channel.image}
-                            className="size-16 shrink-0"
+                            className="size-14 shrink-0"
                         />
 
                         <div className="flex min-w-0 flex-1 flex-col gap-2">
-                            <h2 className="truncate text-xl font-semibold">
+                            <h2 className="truncate text-lg font-semibold">
                                 {channel.name}
                             </h2>
 
@@ -224,7 +210,7 @@ function SelectedChannelPreview({
                         </div>
                     </div>
                 </div>
-            </ScrollArea>
+            </div>
         </div>
     );
 }
