@@ -1,19 +1,10 @@
 use crate::player::{
-    mpv::{
-        MpvEndReason,
-        MpvEvent,
-        MpvProperty,
-        MpvPropertyValue,
-    },
+    mpv::{MpvEndReason, MpvEvent, MpvProperty, MpvPropertyValue},
     worker::PlayerWorkerEvent,
 };
 
 use super::{
-    snapshot::{
-        PlaybackError,
-        PlaybackMedia,
-        PlaybackSnapshot,
-    },
+    snapshot::{PlaybackError, PlaybackMedia, PlaybackSnapshot},
     status::PlaybackStatus,
 };
 
@@ -31,10 +22,7 @@ impl PlaybackStateMachine {
         &self.snapshot
     }
 
-    pub fn begin_loading(
-        &mut self,
-        media: PlaybackMedia,
-    ) {
+    pub fn begin_loading(&mut self, media: PlaybackMedia) {
         self.snapshot.media = Some(media);
         self.snapshot.status = PlaybackStatus::Loading;
 
@@ -48,10 +36,7 @@ impl PlaybackStateMachine {
         self.touch();
     }
 
-    pub fn handle_worker_event(
-        &mut self,
-        event: &PlayerWorkerEvent,
-    ) -> bool {
+    pub fn handle_worker_event(&mut self, event: &PlayerWorkerEvent) -> bool {
         match event {
             PlayerWorkerEvent::Initialized { .. } => {
                 self.snapshot.initialized = true;
@@ -65,15 +50,9 @@ impl PlaybackStateMachine {
                 return false;
             }
 
-            PlayerWorkerEvent::CommandFailed {
-                command,
-                message,
-            } => {
+            PlayerWorkerEvent::CommandFailed { command, message } => {
                 if command == "load" {
-                    self.set_error(
-                        None,
-                        message.clone(),
-                    );
+                    self.set_error(None, message.clone());
                 } else {
                     return false;
                 }
@@ -82,10 +61,7 @@ impl PlaybackStateMachine {
             PlayerWorkerEvent::FatalError { message } => {
                 self.snapshot.initialized = false;
 
-                self.set_error(
-                    None,
-                    message.clone(),
-                );
+                self.set_error(None, message.clone());
             }
 
             PlayerWorkerEvent::Stopped => {
@@ -98,14 +74,10 @@ impl PlaybackStateMachine {
         true
     }
 
-    pub fn handle_mpv_event(
-        &mut self,
-        event: &MpvEvent,
-    ) -> bool {
+    pub fn handle_mpv_event(&mut self, event: &MpvEvent) -> bool {
         match event {
             MpvEvent::StartFile => {
-                self.snapshot.status =
-                    PlaybackStatus::Loading;
+                self.snapshot.status = PlaybackStatus::Loading;
 
                 self.snapshot.paused = false;
                 self.snapshot.buffering = false;
@@ -116,8 +88,7 @@ impl PlaybackStateMachine {
             }
 
             MpvEvent::FileLoaded => {
-                self.snapshot.status =
-                    PlaybackStatus::Ready;
+                self.snapshot.status = PlaybackStatus::Ready;
             }
 
             MpvEvent::PlaybackRestart => {
@@ -136,21 +107,11 @@ impl PlaybackStateMachine {
                 error_message,
                 ..
             } => {
-                self.handle_end_file(
-                    reason,
-                    *error_code,
-                    error_message.as_deref(),
-                );
+                self.handle_end_file(reason, *error_code, error_message.as_deref());
             }
 
-            MpvEvent::PropertyChange {
-                property,
-                value,
-            } => {
-                return self.handle_property_change(
-                    *property,
-                    value,
-                );
+            MpvEvent::PropertyChange { property, value } => {
+                return self.handle_property_change(*property, value);
             }
 
             MpvEvent::Shutdown => {
@@ -160,8 +121,7 @@ impl PlaybackStateMachine {
             MpvEvent::QueueOverflow => {
                 self.set_error(
                     None,
-                    "La file d'événements du lecteur est saturée."
-                        .to_string(),
+                    "La file d'événements du lecteur est saturée.".to_string(),
                 );
             }
 
@@ -187,19 +147,15 @@ impl PlaybackStateMachine {
 
         match reason {
             MpvEndReason::Eof => {
-                self.snapshot.status =
-                    PlaybackStatus::Ended;
+                self.snapshot.status = PlaybackStatus::Ended;
             }
 
-            MpvEndReason::Stop
-            | MpvEndReason::Quit => {
-                self.snapshot.status =
-                    PlaybackStatus::Stopped;
+            MpvEndReason::Stop | MpvEndReason::Quit => {
+                self.snapshot.status = PlaybackStatus::Stopped;
             }
 
             MpvEndReason::Redirect => {
-                self.snapshot.status =
-                    PlaybackStatus::Loading;
+                self.snapshot.status = PlaybackStatus::Loading;
 
                 self.clear_media_properties();
             }
@@ -208,19 +164,13 @@ impl PlaybackStateMachine {
                 self.set_error(
                     error_code,
                     error_message
-                        .unwrap_or(
-                            "Impossible de lire le média."
-                        )
+                        .unwrap_or("Impossible de lire le média.")
                         .to_string(),
                 );
             }
 
             MpvEndReason::Unknown(_) => {
-                self.set_error(
-                    None,
-                    "La lecture s'est interrompue."
-                        .to_string(),
-                );
+                self.set_error(None, "La lecture s'est interrompue.".to_string());
             }
         }
     }
@@ -233,115 +183,52 @@ impl PlaybackStateMachine {
 
         self.clear_media_properties();
 
-        if self.snapshot.status
-            != PlaybackStatus::Error
-        {
-            self.snapshot.status =
-                PlaybackStatus::Stopped;
+        if self.snapshot.status != PlaybackStatus::Error {
+            self.snapshot.status = PlaybackStatus::Stopped;
         }
     }
 
-    fn handle_property_change(
-        &mut self,
-        property: MpvProperty,
-        value: &MpvPropertyValue,
-    ) -> bool {
+    fn handle_property_change(&mut self, property: MpvProperty, value: &MpvPropertyValue) -> bool {
         match (property, value) {
-            (
-                MpvProperty::Pause,
-                MpvPropertyValue::Flag(value),
-            ) => {
-                self.update_paused(*value)
-            }
+            (MpvProperty::Pause, MpvPropertyValue::Flag(value)) => self.update_paused(*value),
 
-            (
-                MpvProperty::PausedForCache,
-                MpvPropertyValue::Flag(value),
-            ) => {
+            (MpvProperty::PausedForCache, MpvPropertyValue::Flag(value)) => {
                 self.update_buffering(*value)
             }
 
-            (
-                MpvProperty::Volume,
-                MpvPropertyValue::Double(value),
-            ) => {
-                self.update_volume(*value)
-            }
+            (MpvProperty::Volume, MpvPropertyValue::Double(value)) => self.update_volume(*value),
 
-            (
-                MpvProperty::Mute,
-                MpvPropertyValue::Flag(value),
-            ) => {
-                self.update_muted(*value)
-            }
+            (MpvProperty::Mute, MpvPropertyValue::Flag(value)) => self.update_muted(*value),
 
-            (
-                MpvProperty::TimePos,
-                MpvPropertyValue::Double(value),
-            ) => {
+            (MpvProperty::TimePos, MpvPropertyValue::Double(value)) => {
                 self.update_position(Some(*value))
             }
 
-            (
-                MpvProperty::TimePos,
-                MpvPropertyValue::Unavailable,
-            ) => {
-                self.update_position(None)
-            }
+            (MpvProperty::TimePos, MpvPropertyValue::Unavailable) => self.update_position(None),
 
-            (
-                MpvProperty::Duration,
-                MpvPropertyValue::Double(value),
-            ) => {
+            (MpvProperty::Duration, MpvPropertyValue::Double(value)) => {
                 self.update_duration(Some(*value))
             }
 
-            (
-                MpvProperty::Duration,
-                MpvPropertyValue::Unavailable,
-            ) => {
-                self.update_duration(None)
-            }
+            (MpvProperty::Duration, MpvPropertyValue::Unavailable) => self.update_duration(None),
 
-            (
-                MpvProperty::Seekable,
-                MpvPropertyValue::Flag(value),
-            ) => {
+            (MpvProperty::Seekable, MpvPropertyValue::Flag(value)) => {
                 self.update_seekable(Some(*value))
             }
 
-            (
-                MpvProperty::Seekable,
-                MpvPropertyValue::Unavailable,
-            ) => {
-                self.update_seekable(None)
-            }
+            (MpvProperty::Seekable, MpvPropertyValue::Unavailable) => self.update_seekable(None),
 
-            (
-                MpvProperty::Speed,
-                MpvPropertyValue::Double(value),
-            ) => {
+            (MpvProperty::Speed, MpvPropertyValue::Double(value)) => {
                 self.update_speed(Some(*value))
             }
 
-            (
-                MpvProperty::Speed,
-                MpvPropertyValue::Unavailable,
-            ) => {
-                self.update_speed(None)
-            }
+            (MpvProperty::Speed, MpvPropertyValue::Unavailable) => self.update_speed(None),
 
-            (
-                MpvProperty::PausedForCache,
-                MpvPropertyValue::Unavailable,
-            ) => {
+            (MpvProperty::PausedForCache, MpvPropertyValue::Unavailable) => {
                 self.update_buffering(false)
             }
 
-            (
-                MpvProperty::Volume,
-                MpvPropertyValue::Unavailable,
-            ) => {
+            (MpvProperty::Volume, MpvPropertyValue::Unavailable) => {
                 if self.snapshot.volume.is_none() {
                     return false;
                 }
@@ -353,10 +240,7 @@ impl PlaybackStateMachine {
                 true
             }
 
-            (
-                MpvProperty::Mute,
-                MpvPropertyValue::Unavailable,
-            ) => {
+            (MpvProperty::Mute, MpvPropertyValue::Unavailable) => {
                 if self.snapshot.muted.is_none() {
                     return false;
                 }
@@ -372,10 +256,7 @@ impl PlaybackStateMachine {
         }
     }
 
-    pub fn update_paused(
-        &mut self,
-        paused: bool,
-    ) -> bool {
+    pub fn update_paused(&mut self, paused: bool) -> bool {
         if self.snapshot.paused == paused {
             return false;
         }
@@ -389,10 +270,7 @@ impl PlaybackStateMachine {
         true
     }
 
-    pub fn update_buffering(
-        &mut self,
-        buffering: bool,
-    ) -> bool {
+    pub fn update_buffering(&mut self, buffering: bool) -> bool {
         if self.snapshot.buffering == buffering {
             return false;
         }
@@ -406,10 +284,7 @@ impl PlaybackStateMachine {
         true
     }
 
-    pub fn update_volume(
-        &mut self,
-        volume: f64,
-    ) -> bool {
+    pub fn update_volume(&mut self, volume: f64) -> bool {
         if !volume.is_finite() {
             return false;
         }
@@ -427,10 +302,7 @@ impl PlaybackStateMachine {
         true
     }
 
-    pub fn update_muted(
-        &mut self,
-        muted: bool,
-    ) -> bool {
+    pub fn update_muted(&mut self, muted: bool) -> bool {
         if self.snapshot.muted == Some(muted) {
             return false;
         }
@@ -442,13 +314,8 @@ impl PlaybackStateMachine {
         true
     }
 
-    pub fn update_position(
-        &mut self,
-        position: Option<f64>,
-    ) -> bool {
-        let position = position.filter(|value| {
-            value.is_finite() && *value >= 0.0
-        });
+    pub fn update_position(&mut self, position: Option<f64>) -> bool {
+        let position = position.filter(|value| value.is_finite() && *value >= 0.0);
 
         if self.snapshot.position == position {
             return false;
@@ -461,13 +328,8 @@ impl PlaybackStateMachine {
         true
     }
 
-    pub fn update_duration(
-        &mut self,
-        duration: Option<f64>,
-    ) -> bool {
-        let duration = duration.filter(|value| {
-            value.is_finite() && *value >= 0.0
-        });
+    pub fn update_duration(&mut self, duration: Option<f64>) -> bool {
+        let duration = duration.filter(|value| value.is_finite() && *value >= 0.0);
 
         if self.snapshot.duration == duration {
             return false;
@@ -480,10 +342,7 @@ impl PlaybackStateMachine {
         true
     }
 
-    pub fn update_seekable(
-        &mut self,
-        seekable: Option<bool>,
-    ) -> bool {
+    pub fn update_seekable(&mut self, seekable: Option<bool>) -> bool {
         if self.snapshot.seekable == seekable {
             return false;
         }
@@ -495,13 +354,8 @@ impl PlaybackStateMachine {
         true
     }
 
-    pub fn update_speed(
-        &mut self,
-        speed: Option<f64>,
-    ) -> bool {
-        let speed = speed.filter(|value| {
-            value.is_finite() && *value > 0.0
-        });
+    pub fn update_speed(&mut self, speed: Option<f64>) -> bool {
+        let speed = speed.filter(|value| value.is_finite() && *value > 0.0);
 
         if self.snapshot.speed == speed {
             return false;
@@ -514,28 +368,23 @@ impl PlaybackStateMachine {
         true
     }
 
-    fn update_playback_status_if_started(
-        &mut self,
-    ) {
+    fn update_playback_status_if_started(&mut self) {
         if matches!(
             self.snapshot.status,
-            PlaybackStatus::Playing
-                | PlaybackStatus::Paused
-                | PlaybackStatus::Buffering
+            PlaybackStatus::Playing | PlaybackStatus::Paused | PlaybackStatus::Buffering
         ) {
             self.update_playback_status();
         }
     }
 
     fn update_playback_status(&mut self) {
-        self.snapshot.status =
-            if self.snapshot.paused {
-                PlaybackStatus::Paused
-            } else if self.snapshot.buffering {
-                PlaybackStatus::Buffering
-            } else {
-                PlaybackStatus::Playing
-            };
+        self.snapshot.status = if self.snapshot.paused {
+            PlaybackStatus::Paused
+        } else if self.snapshot.buffering {
+            PlaybackStatus::Buffering
+        } else {
+            PlaybackStatus::Playing
+        };
     }
 
     fn clear_media_properties(&mut self) {
@@ -544,25 +393,15 @@ impl PlaybackStateMachine {
         self.snapshot.seekable = None;
     }
 
-    fn set_error(
-        &mut self,
-        code: Option<i32>,
-        message: String,
-    ) {
-        self.snapshot.status =
-            PlaybackStatus::Error;
+    fn set_error(&mut self, code: Option<i32>, message: String) {
+        self.snapshot.status = PlaybackStatus::Error;
 
         self.snapshot.paused = false;
         self.snapshot.buffering = false;
 
         self.clear_media_properties();
 
-        self.snapshot.error = Some(
-            PlaybackError {
-                code,
-                message,
-            }
-        );
+        self.snapshot.error = Some(PlaybackError { code, message });
     }
 
     pub fn reset(&mut self) {
@@ -573,8 +412,7 @@ impl PlaybackStateMachine {
         let muted = self.snapshot.muted;
         let speed = self.snapshot.speed;
 
-        self.snapshot =
-            PlaybackSnapshot::default();
+        self.snapshot = PlaybackSnapshot::default();
 
         self.snapshot.revision = revision;
         self.snapshot.initialized = initialized;
@@ -587,8 +425,7 @@ impl PlaybackStateMachine {
     }
 
     fn touch(&mut self) {
-        self.snapshot.revision =
-            self.snapshot.revision.saturating_add(1);
+        self.snapshot.revision = self.snapshot.revision.saturating_add(1);
     }
 }
 
@@ -608,42 +445,29 @@ mod tests {
     }
 
     fn playing_machine() -> PlaybackStateMachine {
-        let mut machine =
-            PlaybackStateMachine::new();
+        let mut machine = PlaybackStateMachine::new();
 
-        machine.handle_worker_event(
-            &PlayerWorkerEvent::Initialized {
-                api_major: 2,
-                api_minor: 7,
-            },
-        );
+        machine.handle_worker_event(&PlayerWorkerEvent::Initialized {
+            api_major: 2,
+            api_minor: 7,
+        });
 
         machine.begin_loading(media());
 
-        machine.handle_mpv_event(
-            &MpvEvent::StartFile,
-        );
+        machine.handle_mpv_event(&MpvEvent::StartFile);
 
-        machine.handle_mpv_event(
-            &MpvEvent::FileLoaded,
-        );
+        machine.handle_mpv_event(&MpvEvent::FileLoaded);
 
-        machine.handle_mpv_event(
-            &MpvEvent::PlaybackRestart,
-        );
+        machine.handle_mpv_event(&MpvEvent::PlaybackRestart);
 
         machine
     }
 
     #[test]
     fn initial_state_is_idle() {
-        let machine =
-            PlaybackStateMachine::new();
+        let machine = PlaybackStateMachine::new();
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Idle,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Idle,);
 
         assert!(!machine.snapshot().initialized);
         assert!(machine.snapshot().media.is_none());
@@ -654,79 +478,46 @@ mod tests {
 
     #[test]
     fn worker_initialization() {
-        let mut machine =
-            PlaybackStateMachine::new();
+        let mut machine = PlaybackStateMachine::new();
 
-        machine.handle_worker_event(
-            &PlayerWorkerEvent::Initialized {
-                api_major: 2,
-                api_minor: 7,
-            },
-        );
+        machine.handle_worker_event(&PlayerWorkerEvent::Initialized {
+            api_major: 2,
+            api_minor: 7,
+        });
 
         assert!(machine.snapshot().initialized);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Idle,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Idle,);
     }
 
     #[test]
     fn begin_loading_media() {
-        let mut machine =
-            PlaybackStateMachine::new();
+        let mut machine = PlaybackStateMachine::new();
 
         machine.begin_loading(media());
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Loading,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Loading,);
 
-        assert_eq!(
-            machine.snapshot()
-                .media
-                .as_ref()
-                .unwrap()
-                .media_id,
-            1250,
-        );
+        assert_eq!(machine.snapshot().media.as_ref().unwrap().media_id, 1250,);
     }
 
     #[test]
     fn loading_ready_playing_transition() {
-        let mut machine =
-            PlaybackStateMachine::new();
+        let mut machine = PlaybackStateMachine::new();
 
         machine.begin_loading(media());
 
-        machine.handle_mpv_event(
-            &MpvEvent::StartFile,
-        );
+        machine.handle_mpv_event(&MpvEvent::StartFile);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Loading,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Loading,);
 
-        machine.handle_mpv_event(
-            &MpvEvent::FileLoaded,
-        );
+        machine.handle_mpv_event(&MpvEvent::FileLoaded);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Ready,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Ready,);
 
-        machine.handle_mpv_event(
-            &MpvEvent::PlaybackRestart,
-        );
+        machine.handle_mpv_event(&MpvEvent::PlaybackRestart);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Playing,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Playing,);
     }
 
     #[test]
@@ -735,17 +526,11 @@ mod tests {
 
         machine.update_paused(true);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Paused,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Paused,);
 
         machine.update_paused(false);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Playing,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Playing,);
     }
 
     #[test]
@@ -754,17 +539,11 @@ mod tests {
 
         machine.update_buffering(true);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Buffering,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Buffering,);
 
         machine.update_buffering(false);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Playing,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Playing,);
     }
 
     #[test]
@@ -774,113 +553,76 @@ mod tests {
         machine.update_buffering(true);
         machine.update_paused(true);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Paused,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Paused,);
 
         machine.update_paused(false);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Buffering,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Buffering,);
 
         machine.update_buffering(false);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Playing,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Playing,);
     }
 
     #[test]
     fn playback_end() {
         let mut machine = playing_machine();
 
-        machine.handle_mpv_event(
-            &MpvEvent::EndFile {
-                reason: MpvEndReason::Eof,
-                error_code: None,
-                error_message: None,
-                playlist_entry_id: 1,
-            },
-        );
+        machine.handle_mpv_event(&MpvEvent::EndFile {
+            reason: MpvEndReason::Eof,
+            error_code: None,
+            error_message: None,
+            playlist_entry_id: 1,
+        });
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Ended,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Ended,);
     }
 
     #[test]
     fn playback_stop() {
         let mut machine = playing_machine();
 
-        machine.handle_mpv_event(
-            &MpvEvent::EndFile {
-                reason: MpvEndReason::Stop,
-                error_code: None,
-                error_message: None,
-                playlist_entry_id: 1,
-            },
-        );
+        machine.handle_mpv_event(&MpvEvent::EndFile {
+            reason: MpvEndReason::Stop,
+            error_code: None,
+            error_message: None,
+            playlist_entry_id: 1,
+        });
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Stopped,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Stopped,);
     }
 
     #[test]
     fn playback_error() {
         let mut machine = playing_machine();
 
-        machine.handle_mpv_event(
-            &MpvEvent::EndFile {
-                reason: MpvEndReason::Error,
-                error_code: Some(-13),
-                error_message: Some(
-                    "Loading failed".into(),
-                ),
-                playlist_entry_id: 1,
-            },
-        );
+        machine.handle_mpv_event(&MpvEvent::EndFile {
+            reason: MpvEndReason::Error,
+            error_code: Some(-13),
+            error_message: Some("Loading failed".into()),
+            playlist_entry_id: 1,
+        });
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Error,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Error,);
 
-        let error =
-            machine.snapshot().error.as_ref().unwrap();
+        let error = machine.snapshot().error.as_ref().unwrap();
 
         assert_eq!(error.code, Some(-13));
 
-        assert_eq!(
-            error.message,
-            "Loading failed",
-        );
+        assert_eq!(error.message, "Loading failed",);
     }
 
     #[test]
     fn fatal_error_survives_worker_shutdown() {
         let mut machine = playing_machine();
 
-        machine.handle_worker_event(
-            &PlayerWorkerEvent::FatalError {
-                message: "Worker failed".into(),
-            },
-        );
+        machine.handle_worker_event(&PlayerWorkerEvent::FatalError {
+            message: "Worker failed".into(),
+        });
 
-        machine.handle_worker_event(
-            &PlayerWorkerEvent::Stopped,
-        );
+        machine.handle_worker_event(&PlayerWorkerEvent::Stopped);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Error,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Error,);
 
         assert!(!machine.snapshot().initialized);
         assert!(machine.snapshot().error.is_some());
@@ -888,23 +630,17 @@ mod tests {
 
     #[test]
     fn command_success_does_not_start_playback() {
-        let mut machine =
-            PlaybackStateMachine::new();
+        let mut machine = PlaybackStateMachine::new();
 
         machine.begin_loading(media());
 
-        let changed = machine.handle_worker_event(
-            &PlayerWorkerEvent::CommandSucceeded {
-                command: "load".into(),
-            },
-        );
+        let changed = machine.handle_worker_event(&PlayerWorkerEvent::CommandSucceeded {
+            command: "load".into(),
+        });
 
         assert!(!changed);
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Loading,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Loading,);
     }
 
     #[test]
@@ -917,25 +653,13 @@ mod tests {
 
         machine.reset();
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Idle,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Idle,);
 
-        assert_eq!(
-            machine.snapshot().volume,
-            Some(50.0),
-        );
+        assert_eq!(machine.snapshot().volume, Some(50.0),);
 
-        assert_eq!(
-            machine.snapshot().muted,
-            Some(true),
-        );
+        assert_eq!(machine.snapshot().muted, Some(true),);
 
-        assert_eq!(
-            machine.snapshot().speed,
-            Some(1.5),
-        );
+        assert_eq!(machine.snapshot().speed, Some(1.5),);
 
         assert!(machine.snapshot().initialized);
         assert!(machine.snapshot().media.is_none());
@@ -947,45 +671,30 @@ mod tests {
 
         machine.update_volume(50.0);
 
-        let revision =
-            machine.snapshot().revision;
+        let revision = machine.snapshot().revision;
 
-        let changed =
-            machine.update_volume(50.0);
+        let changed = machine.update_volume(50.0);
 
         assert!(!changed);
 
-        assert_eq!(
-            machine.snapshot().revision,
-            revision,
-        );
+        assert_eq!(machine.snapshot().revision, revision,);
 
         machine.update_volume(75.0);
 
-        assert!(
-            machine.snapshot().revision > revision
-        );
+        assert!(machine.snapshot().revision > revision);
     }
 
     #[test]
     fn reject_non_finite_playback_properties() {
         let mut machine = playing_machine();
 
-        assert!(
-            !machine.update_volume(f64::NAN)
-        );
+        assert!(!machine.update_volume(f64::NAN));
 
-        machine.update_duration(
-            Some(f64::INFINITY)
-        );
+        machine.update_duration(Some(f64::INFINITY));
 
-        machine.update_position(
-            Some(-10.0)
-        );
+        machine.update_position(Some(-10.0));
 
-        machine.update_speed(
-            Some(-1.0)
-        );
+        machine.update_speed(Some(-1.0));
 
         assert!(machine.snapshot().volume.is_none());
         assert!(machine.snapshot().duration.is_none());
@@ -997,65 +706,45 @@ mod tests {
     fn observed_volume_updates_snapshot() {
         let mut machine = playing_machine();
 
-        let changed = machine.handle_mpv_event(
-            &MpvEvent::PropertyChange {
-                property: MpvProperty::Volume,
-                value: MpvPropertyValue::Double(65.0),
-            },
-        );
+        let changed = machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::Volume,
+            value: MpvPropertyValue::Double(65.0),
+        });
 
         assert!(changed);
 
-        assert_eq!(
-            machine.snapshot().volume,
-            Some(65.0),
-        );
+        assert_eq!(machine.snapshot().volume, Some(65.0),);
     }
 
     #[test]
     fn observed_pause_updates_status() {
         let mut machine = playing_machine();
 
-        machine.handle_mpv_event(
-            &MpvEvent::PropertyChange {
-                property: MpvProperty::Pause,
-                value: MpvPropertyValue::Flag(true),
-            },
-        );
+        machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::Pause,
+            value: MpvPropertyValue::Flag(true),
+        });
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Paused,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Paused,);
 
-        machine.handle_mpv_event(
-            &MpvEvent::PropertyChange {
-                property: MpvProperty::Pause,
-                value: MpvPropertyValue::Flag(false),
-            },
-        );
+        machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::Pause,
+            value: MpvPropertyValue::Flag(false),
+        });
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Playing,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Playing,);
     }
 
     #[test]
     fn observed_buffering_updates_status() {
         let mut machine = playing_machine();
 
-        machine.handle_mpv_event(
-            &MpvEvent::PropertyChange {
-                property: MpvProperty::PausedForCache,
-                value: MpvPropertyValue::Flag(true),
-            },
-        );
+        machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::PausedForCache,
+            value: MpvPropertyValue::Flag(true),
+        });
 
-        assert_eq!(
-            machine.snapshot().status,
-            PlaybackStatus::Buffering,
-        );
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Buffering,);
     }
 
     #[test]
@@ -1064,71 +753,51 @@ mod tests {
 
         machine.update_duration(Some(7200.0));
 
-        machine.handle_mpv_event(
-            &MpvEvent::PropertyChange {
-                property: MpvProperty::Duration,
-                value: MpvPropertyValue::Unavailable,
-            },
-        );
+        machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::Duration,
+            value: MpvPropertyValue::Unavailable,
+        });
 
-        assert!(
-            machine.snapshot().duration.is_none()
-        );
+        assert!(machine.snapshot().duration.is_none());
     }
 
     #[test]
     fn observed_seekable_updates_snapshot() {
         let mut machine = playing_machine();
 
-        machine.handle_mpv_event(
-            &MpvEvent::PropertyChange {
-                property: MpvProperty::Seekable,
-                value: MpvPropertyValue::Flag(true),
-            },
-        );
+        machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::Seekable,
+            value: MpvPropertyValue::Flag(true),
+        });
 
-        assert_eq!(
-            machine.snapshot().seekable,
-            Some(true),
-        );
+        assert_eq!(machine.snapshot().seekable, Some(true),);
     }
 
     #[test]
     fn observed_speed_updates_snapshot() {
         let mut machine = playing_machine();
 
-        machine.handle_mpv_event(
-            &MpvEvent::PropertyChange {
-                property: MpvProperty::Speed,
-                value: MpvPropertyValue::Double(1.5),
-            },
-        );
+        machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::Speed,
+            value: MpvPropertyValue::Double(1.5),
+        });
 
-        assert_eq!(
-            machine.snapshot().speed,
-            Some(1.5),
-        );
+        assert_eq!(machine.snapshot().speed, Some(1.5),);
     }
 
     #[test]
     fn invalid_property_type_is_ignored() {
         let mut machine = playing_machine();
 
-        let revision =
-            machine.snapshot().revision;
+        let revision = machine.snapshot().revision;
 
-        let changed = machine.handle_mpv_event(
-            &MpvEvent::PropertyChange {
-                property: MpvProperty::Volume,
-                value: MpvPropertyValue::Flag(true),
-            },
-        );
+        let changed = machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::Volume,
+            value: MpvPropertyValue::Flag(true),
+        });
 
         assert!(!changed);
 
-        assert_eq!(
-            machine.snapshot().revision,
-            revision,
-        );
+        assert_eq!(machine.snapshot().revision, revision,);
     }
 }

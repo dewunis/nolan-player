@@ -35,6 +35,11 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "vendor/libmpv/windows/x86_64/libmpv-2.dll": "libmpv/libmpv-2.dll",
+      "vendor/libmpv/windows/x86_64/LICENSE.LGPL": "libmpv/LICENSE.LGPL",
+      "vendor/libmpv/windows/x86_64/build-details.md": "libmpv/build-details.md"
+    }
   }
 }
