@@ -1,13 +1,10 @@
 import {
-    Tv,
-    MonitorPlay,
     CalendarDays,
-    History,
+    Clock,
+    Tv,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 
 import {
     Empty,
@@ -17,40 +14,44 @@ import {
     EmptyDescription,
 } from "@/components/ui/empty";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+
 import { Icon } from "@/components/common/Icon";
 
 import type {
     CatalogItem,
 } from "@/core/iptv/catalog.types";
 
+import {
+    NativeVideoSurface,
+} from "@/features/player";
+
 import { ChannelLogo } from "./ChannelLogo";
 
-type ChannelPreviewProps = {
+interface ChannelPreviewProps {
     channel: CatalogItem | null;
-};
+}
 
-function ChannelPreview({
+export function ChannelPreview({
     channel,
 }: ChannelPreviewProps) {
     if (!channel) {
         return (
-            <div className="
-                flex h-full items-center
-                justify-center p-6
-            ">
+            <div className="flex h-full min-h-0 flex-1 items-center justify-center p-6">
                 <Empty>
                     <EmptyHeader>
                         <EmptyMedia variant="icon">
-                            <Icon className="size-6" icon={MonitorPlay} />
+                            <Icon icon={Tv} />
                         </EmptyMedia>
 
                         <EmptyTitle>
-                            Sélectionnez une chaîne
+                            Aucune chaîne sélectionnée
                         </EmptyTitle>
 
                         <EmptyDescription>
-                            Choisissez une chaîne dans la liste.
-                            pour afficher ses informations.
+                            Sélectionnez une chaîne dans la
+                            liste pour commencer à regarder.
                         </EmptyDescription>
                     </EmptyHeader>
                 </Empty>
@@ -59,57 +60,43 @@ function ChannelPreview({
     }
 
     return (
-        <ScrollArea className="h-full">
-            <div className="space-y-6 p-6">
-                <div className="
-                    flex aspect-video w-full flex-col
-                    items-center justify-center
-                    gap-4 overflow-hidden
-                    rounded-xl bg-black
-                    text-white
-                ">
-                    <Icon
-                        icon={MonitorPlay}
-                        className="size-14 text-white/40"
-                    />
-
-                    <p className="text-sm text-white/50">
-                        Lecteur vidéo à venir
-                    </p>
+        <ScrollArea className="h-full min-h-0 min-w-0">
+            <div className="flex flex-col gap-5 p-5">
+                {/* Native video surface */}
+                <div className="overflow-hidden rounded-lg border bg-black">
+                    <NativeVideoSurface enabled={true} />
                 </div>
 
-                <div className="flex items-center gap-4">
+                {/* Channel information */}
+                <div className="flex min-w-0 items-center gap-4">
                     <ChannelLogo
-                        name={channel.name}
                         image={channel.image}
-                        className="size-16"
+                        className="size-16 shrink-0"
+                        name={channel.name}
                     />
 
-                    <div className="min-w-0 flex-1 space-y-2">
-                        <h1 className="
-                            break-words text-xl font-semibold
-                        ">
+                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                        <h2 className="truncate text-xl font-semibold">
                             {channel.name}
-                        </h1>
+                        </h2>
 
                         <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
-                                <Icon
-                                    icon={Tv}
-                                    className="size-3"
-                                />
-
+                                <span className="size-2 rounded-full bg-red-500" />
                                 Live TV
                             </Badge>
 
                             {channel.tvArchive && (
                                 <Badge variant="outline">
                                     <Icon
-                                        icon={History}
+                                        icon={Clock}
                                         className="size-3"
                                     />
 
                                     Catch-up
+
+                                    {channel.tvArchiveDuration > 0 &&
+                                        ` · ${channel.tvArchiveDuration} j`}
                                 </Badge>
                             )}
                         </div>
@@ -118,57 +105,40 @@ function ChannelPreview({
 
                 <Separator />
 
-                <section className="space-y-4">
+                {/* Electronic Program Guide */}
+                <section className="flex flex-col gap-4">
                     <div className="flex items-center gap-2">
                         <Icon
                             icon={CalendarDays}
                             className="size-5 text-muted-foreground"
                         />
 
-                        <h2 className="font-semibold">
-                            Guide des programmes
-                        </h2>
+                        <h3 className="text-base font-semibold">
+                            Programme TV
+                        </h3>
                     </div>
 
-                    <div className="
-                        rounded-xl border bg-muted/30
-                        p-6 text-center
-                    ">
-                        <p className="text-sm text-muted-foreground">
-                            Le guide des programmes sera
-                            disponible après l'intégration EPG.
-                        </p>
+                    <div className="rounded-lg border bg-card">
+                        <Empty className="min-h-40">
+                            <EmptyHeader>
+                                <EmptyMedia variant="icon">
+                                    <Icon className="siz-6" icon={CalendarDays} />
+                                </EmptyMedia>
+
+                                <EmptyTitle>
+                                    Programme indisponible
+                                </EmptyTitle>
+
+                                <EmptyDescription>
+                                    Les informations du programme
+                                    TV seront disponibles
+                                    prochainement.
+                                </EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     </div>
                 </section>
-
-                {channel.tvArchive && (
-                    <section className="
-                        space-y-2 rounded-xl border
-                        bg-muted/30 p-4
-                    ">
-                        <div className="flex items-center gap-2">
-                            <Icon
-                                icon={History}
-                                className="size-4"
-                            />
-
-                            <h3 className="font-medium">
-                                Catch-up disponible
-                            </h3>
-                        </div>
-
-                        {channel.tvArchiveDuration > 0 && (
-                            <p className="text-sm text-muted-foreground">
-                                Historique annoncé par le fournisseur :
-                                {" "}
-                                {channel.tvArchiveDuration} jours.
-                            </p>
-                        )}
-                    </section>
-                )}
             </div>
         </ScrollArea>
     );
 }
-
-export { ChannelPreview };

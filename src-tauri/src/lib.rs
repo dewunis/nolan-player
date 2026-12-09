@@ -14,29 +14,24 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            // Initialize the application data directory.
             let app_data_dir = app.path().app_local_data_dir()?;
 
             std::fs::create_dir_all(&app_data_dir)?;
 
-            // Initialize the SQLite database.
             let database_path = app_data_dir.join("nolan-player.db");
 
             println!("[Database] Initializing: {}", database_path.display());
 
             let pool = tauri::async_runtime::block_on(database::initialize(&database_path))?;
 
-            // Register the database pool.
             app.manage(pool);
 
-            // Register the IPTV synchronization state.
             app.manage(SyncState::new(app.handle().clone()));
 
             println!("[Database] SQLite initialized successfully.");
 
             println!("[Database] Migrations applied successfully.");
 
-            // Initialize and register the playback engine.
             player::runtime::initialize(app.handle()).map_err(std::io::Error::other)?;
 
             Ok(())
@@ -52,13 +47,13 @@ pub fn run() {
             playlists::commands::create_playlist,
             playlists::commands::delete_playlist,
             playlists::commands::import_playlists,
-            // IPTV authentication and summary
+            // IPTV authentication
             iptv::commands::validate_iptv_credentials,
             iptv::commands::get_iptv_summary,
             // IPTV synchronization
             iptv::sync::commands::sync_playlist,
             iptv::sync::commands::get_sync_status,
-            // IPTV catalog queries
+            // IPTV catalog
             iptv::queries::commands::get_categories,
             iptv::queries::commands::get_catalog_items,
             // Playback engine
@@ -70,6 +65,11 @@ pub fn run() {
             player::commands::player_set_mute,
             player::commands::player_get_snapshot,
             player::commands::player_shutdown,
+            // Native video surface
+            #[cfg(target_os = "windows")]
+            player::surface::commands::player_surface_update,
+            #[cfg(target_os = "windows")]
+            player::surface::commands::player_surface_hide,
             // Application lifecycle
             system::commands::exit_application,
         ])

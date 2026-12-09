@@ -6,4 +6,5 @@ pub mod mpv;
 pub mod runtime;
 pub mod state;
 pub mod stream_resolver;
+pub mod surface;
 pub mod worker;

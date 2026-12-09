@@ -4,11 +4,21 @@ use tauri::{AppHandle, Manager, path::BaseDirectory};
 
 use super::{engine::PlaybackEngine, events::start_event_bridge};
 
+#[cfg(target_os = "windows")]
+use super::surface::NativeVideoSurface;
+
 pub fn initialize(app: &AppHandle) -> Result<(), String> {
     let library_path = resolve_library_path(app)?;
 
     if !library_path.is_file() {
         return Err("La bibliothèque native libmpv est introuvable.".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        if !app.manage(NativeVideoSurface::new()) {
+            return Err("La surface vidéo est déjà enregistrée.".to_string());
+        }
     }
 
     let engine = PlaybackEngine::new(library_path);
