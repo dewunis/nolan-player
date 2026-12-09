@@ -23,7 +23,6 @@ impl MpvContext {
     pub fn new(library_path: &Path) -> Result<Self, MpvError> {
         Self::with_window(library_path, None)
     }
-
     pub fn with_window(
         library_path: &Path,
         window_handle: Option<usize>,
@@ -48,12 +47,24 @@ impl MpvContext {
             context.set_option("wid", &window_id)?;
             context.set_option("vo", "gpu")?;
             context.set_option("osc", "no")?;
+
             context.set_option("input-default-bindings", "no")?;
-            context.set_option("input-vo-keyboard", "no")?;
+            context.set_option("input-vo-keyboard", "yes")?;
+            context.set_option("input-cursor", "yes")?;
+
             context.set_option("cursor-autohide", "no")?;
+            context.set_option("volume-max", "100")?;
         }
 
         context.initialize()?;
+
+        if window_handle.is_some() {
+            let input_config = include_str!("../../../resources/mpv/input.conf");
+
+            context.command(&["define-section", "nolan-player", input_config, "force"])?;
+
+            context.command(&["enable-section", "nolan-player"])?;
+        }
 
         Ok(context)
     }

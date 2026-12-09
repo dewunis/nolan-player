@@ -19,3 +19,5 @@ export { PlayerControlButton } from "./components/PlayerControlButton";
 export { VolumeControl } from "./components/VolumeControl";
 
 export { PlayerOverlay } from "./components/PlayerOverlay";
+
+export {usePlayerShortcuts} from "./hooks/usePlayerShortcuts"

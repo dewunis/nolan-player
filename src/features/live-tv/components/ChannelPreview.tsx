@@ -4,7 +4,6 @@ import {
 } from "react";
 
 import {
-    CalendarDays,
     Clock,
     Tv,
 } from "lucide-react";
@@ -22,35 +21,26 @@ import {
 } from "@/components/ui/empty";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 
 import { Icon } from "@/components/common/Icon";
 
-import type {
-    CatalogItem,
-} from "@/core/iptv/catalog.types";
+import type { CatalogItem } from "@/core/iptv/catalog.types";
 
 import {
     NativeVideoSurface,
     PlayerControls,
     usePlayerOverlay,
+    useFullscreen,
+    usePlayerShortcuts,
 } from "@/features/player";
 
-import {
-    useFullscreen,
-} from "@/features/player/hooks/useFullscreen";
-
-import {
-    usePlaylistStore,
-} from "@/features/playlists";
+import { usePlaylistStore } from "@/features/playlists";
 
 import {
     fullscreenService,
 } from "@/infra/player/tauri-fullscreen.service";
 
-import {
-    useLivePlayback,
-} from "../hooks/useLivePlayback";
+import { useLivePlayback } from "../hooks/useLivePlayback";
 
 import { ChannelLogo } from "./ChannelLogo";
 import { LivePlaybackStatus } from "./LivePlaybackStatus";
@@ -113,33 +103,11 @@ function SelectedChannelPreview({
         onReload: playback.retry,
     });
 
-    useEffect(() => {
-        function handleKeyDown(event: KeyboardEvent) {
-            if (
-                event.key === "Escape" &&
-                fullscreen.isFullscreen
-            ) {
-                event.preventDefault();
-
-                void fullscreen.exit();
-            }
-        }
-
-        window.addEventListener(
-            "keydown",
-            handleKeyDown
-        );
-
-        return () => {
-            window.removeEventListener(
-                "keydown",
-                handleKeyDown
-            );
-        };
-    }, [
-        fullscreen.isFullscreen,
-        fullscreen.exit,
-    ]);
+    usePlayerShortcuts({
+        enabled:
+            playback.connected &&
+            playback.isCurrentMedia,
+    });
 
     useEffect(() => {
         return () => {
@@ -181,6 +149,7 @@ function SelectedChannelPreview({
                     onReadyChange={setSurfaceReady}
                 />
 
+                {/* Fallback controls */}
                 {overlay.error && (
                     <PlayerControls
                         isLive
@@ -219,6 +188,7 @@ function SelectedChannelPreview({
                         onRetry={playback.retry}
                     />
 
+                    {/* Channel information */}
                     <div className="flex min-w-0 items-center gap-4">
                         <ChannelLogo
                             name={channel.name}
@@ -234,7 +204,6 @@ function SelectedChannelPreview({
                             <div className="flex flex-wrap items-center gap-2">
                                 <Badge variant="secondary">
                                     <span className="size-2 rounded-full bg-red-500" />
-
                                     Live TV
                                 </Badge>
 
@@ -254,41 +223,6 @@ function SelectedChannelPreview({
                             </div>
                         </div>
                     </div>
-
-                    <Separator />
-
-                    <section className="flex flex-col gap-4">
-                        <div className="flex items-center gap-2">
-                            <Icon
-                                icon={CalendarDays}
-                                className="size-5 text-muted-foreground"
-                            />
-
-                            <h3 className="text-base font-semibold">
-                                Programme TV
-                            </h3>
-                        </div>
-
-                        <div className="rounded-lg border bg-card">
-                            <Empty className="min-h-40">
-                                <EmptyHeader>
-                                    <EmptyMedia variant="icon">
-                                        <Icon icon={CalendarDays} />
-                                    </EmptyMedia>
-
-                                    <EmptyTitle>
-                                        Programme indisponible
-                                    </EmptyTitle>
-
-                                    <EmptyDescription>
-                                        Les informations du programme
-                                        TV seront disponibles
-                                        prochainement.
-                                    </EmptyDescription>
-                                </EmptyHeader>
-                            </Empty>
-                        </div>
-                    </section>
                 </div>
             </ScrollArea>
         </div>
@@ -302,7 +236,5 @@ export function ChannelPreview({
         return <EmptyChannelPreview />;
     }
 
-    return (
-        <SelectedChannelPreview channel={channel} />
-    );
+    return <SelectedChannelPreview channel={channel} />;
 }
