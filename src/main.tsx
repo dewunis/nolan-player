@@ -39,44 +39,63 @@ import {
     PlayerOverlayScreen,
 } from "@/screens/PlayerOverlayScreen";
 
+import {
+    PictureInPictureScreen,
+} from "@/screens/PictureInPictureScreen";
+
 import "./App.css";
 
 import "@/features/player/css/player-overlay.css";
 
-const isPlayerOverlay =
-    isTauri() &&
-    getCurrentWebviewWindow().label === "player-overlay";
+const windowLabel = isTauri() ? getCurrentWebviewWindow().label : "main";
 
-ReactDOM.createRoot(
-    document.getElementById("root")!
-).render(
-    <React.StrictMode>
-        {isPlayerOverlay ? (
-
+function Root() {
+    if (windowLabel === "player-overlay") {
+        return (
             <TooltipProvider>
                 <PlayerProvider>
                     <PlayerOverlayScreen />
                 </PlayerProvider>
             </TooltipProvider>
+        );
+    }
 
-        ) : (
+    if (windowLabel === "player-pip") {
+        document.documentElement.classList.remove("light");
+        document.documentElement.classList.add("dark");
 
-            <ThemeProvider>
-                <AppWindowProvider>
-                    <QueryProvider>
-                        <TooltipProvider>
-                            <PlaylistProvider>
-                                <PlayerProvider>
-                                    <HashRouter>
-                                        <App />
-                                    </HashRouter>
-                                </PlayerProvider>
-                            </PlaylistProvider>
-                        </TooltipProvider>
-                    </QueryProvider>
-                </AppWindowProvider>
-            </ThemeProvider>
+        return (
+            <TooltipProvider>
+                <PlayerProvider>
+                    <PictureInPictureScreen />
+                </PlayerProvider>
+            </TooltipProvider>
+        );
+    }
 
-        )}
+    return (
+        <ThemeProvider>
+            <AppWindowProvider>
+                <QueryProvider>
+                    <TooltipProvider>
+                        <PlaylistProvider>
+                            <PlayerProvider>
+                                <HashRouter>
+                                    <App />
+                                </HashRouter>
+                            </PlayerProvider>
+                        </PlaylistProvider>
+                    </TooltipProvider>
+                </QueryProvider>
+            </AppWindowProvider>
+        </ThemeProvider>
+    );
+}
+
+ReactDOM.createRoot(
+    document.getElementById("root")!
+).render(
+    <React.StrictMode>
+        <Root />
     </React.StrictMode>
 );

@@ -6,6 +6,8 @@ export { useNativeVideoSurface } from "./hooks/useNativeVideoSurface";
 
 export { usePlayerOverlay } from "./hooks/usePlayerOverlay";
 
+export { usePictureInPicture } from "./hooks/usePictureInPicture";
+
 export { NativeVideoSurface } from "./components/NativeVideoSurface";
 
 export { PlayerControls } from "./components/PlayerControls";

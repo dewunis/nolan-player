@@ -1,7 +1,11 @@
 use tauri::{Manager, WebviewWindow};
+
 use tokio::sync::oneshot;
 
-use crate::player::engine::PlaybackEngine;
+use crate::player::{
+    engine::PlaybackEngine,
+    pip::state::{EmbeddedBounds, PipState},
+};
 
 use super::{bounds::SurfaceBounds, windows::NativeVideoSurface};
 
@@ -23,6 +27,21 @@ pub async fn player_surface_update(
     window
         .run_on_main_thread(move || {
             let result = (|| -> Result<(), String> {
+                let pip = target.state::<PipState>();
+
+                pip.remember_bounds(EmbeddedBounds {
+                    x: bounds.x,
+                    y: bounds.y,
+                    width: bounds.width,
+                    height: bounds.height,
+                })?;
+
+                // Keep the last embedded bounds, but do not move
+                // the video while Picture-in-Picture is active.
+                if pip.is_active() {
+                    return Ok(());
+                }
+
                 let parent = target.hwnd().map_err(|error| error.to_string())?.0 as usize;
 
                 let surface = target.state::<NativeVideoSurface>();
@@ -60,9 +79,17 @@ pub async fn player_surface_hide(window: WebviewWindow) -> Result<(), String> {
 
     window
         .run_on_main_thread(move || {
-            let surface = target.state::<NativeVideoSurface>();
+            let result = (|| -> Result<(), String> {
+                let pip = target.state::<PipState>();
 
-            let result = surface.hide();
+                if pip.is_active() {
+                    return Ok(());
+                }
+
+                let surface = target.state::<NativeVideoSurface>();
+
+                surface.hide()
+            })();
 
             let _ = tx.send(result);
         })

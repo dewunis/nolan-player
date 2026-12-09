@@ -8,6 +8,8 @@ import { usePlayerStore } from "@/features/player";
 
 import { playerRepository } from "@/infra/player/tauri-player.repository";
 
+import { pipService } from "@/infra/player/tauri-pip.service";
+
 interface UseLivePlaybackOptions {
   playlistId: string | null;
   channel: CatalogItem | null;
@@ -15,7 +17,6 @@ interface UseLivePlaybackOptions {
   streamFormat?: StreamFormat;
 }
 
-// Serialize playback lifecycle operations.
 let playbackQueue: Promise<void> = Promise.resolve();
 
 function enqueuePlayback(operation: () => Promise<void>): Promise<void> {
@@ -48,7 +49,6 @@ export function useLivePlayback({
 
   const channelId = channel?.id ?? null;
 
-  // Load the selected channel.
   useEffect(() => {
     if (!connected || !surfaceReady || !playlistId || channelId === null) {
       setIsRequesting(false);
@@ -98,10 +98,15 @@ export function useLivePlayback({
     retryCount,
   ]);
 
-  // Release playback resources on unmount.
   useEffect(() => {
     return () => {
-      void enqueuePlayback(() => playerRepository.shutdown()).catch((error) => {
+      void enqueuePlayback(async () => {
+        try {
+          await pipService.release();
+        } finally {
+          await playerRepository.shutdown();
+        }
+      }).catch((error) => {
         console.error(
           "[LivePlayback] Shutdown failed:",
           getErrorMessage(error),

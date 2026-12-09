@@ -7,6 +7,9 @@ pub mod mpv;
 #[cfg(target_os = "windows")]
 pub mod overlay;
 
+#[cfg(target_os = "windows")]
+pub mod pip;
+
 pub mod runtime;
 pub mod state;
 pub mod stream_resolver;

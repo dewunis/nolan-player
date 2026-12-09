@@ -4,11 +4,11 @@ use std::{
 };
 
 use windows_sys::Win32::{
-    Foundation::HWND,
+    Foundation::{GetLastError, HWND, SetLastError},
     Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, SetWindowRgn},
     UI::WindowsAndMessaging::{
-        CreateWindowExW, HWND_TOP, IsWindow, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos,
-        ShowWindow, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
+        CreateWindowExW, GetParent, HWND_TOP, IsWindow, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW,
+        SetParent, SetWindowPos, ShowWindow, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
     },
 };
 
@@ -119,27 +119,24 @@ impl NativeVideoSurface {
             return Err("Impossible d'arrondir la surface vidéo.".into());
         }
 
-        // Windows owns the region after SetWindowRgn succeeds.
         *region_size = Some(size);
 
         Ok(())
     }
 
-    pub(super) fn update_bounds(
-        &self,
-        parent: usize,
-        bounds: PhysicalBounds,
-    ) -> Result<(), String> {
-        let hwnd = self.ensure_created(parent)?;
+    fn position(&self, hwnd: usize, x: i32, y: i32, width: i32, height: i32) -> Result<(), String> {
+        if width <= 0 || height <= 0 {
+            return Err("Dimensions vidéo invalides.".into());
+        }
 
         let result = unsafe {
             SetWindowPos(
                 hwnd as HWND,
                 HWND_TOP,
-                bounds.x,
-                bounds.y,
-                bounds.width,
-                bounds.height,
+                x,
+                y,
+                width,
+                height,
                 SWP_NOACTIVATE | SWP_SHOWWINDOW,
             )
         };
@@ -151,9 +148,60 @@ impl NativeVideoSurface {
             ));
         }
 
-        self.apply_rounded_corners(hwnd, bounds.width, bounds.height)?;
+        self.apply_rounded_corners(hwnd, width, height)?;
 
         Ok(())
+    }
+
+    pub(super) fn update_bounds(
+        &self,
+        parent: usize,
+        bounds: PhysicalBounds,
+    ) -> Result<(), String> {
+        let hwnd = self.ensure_created(parent)?;
+
+        self.position(hwnd, bounds.x, bounds.y, bounds.width, bounds.height)
+    }
+
+    pub fn attach_to(
+        &self,
+        parent: usize,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    ) -> Result<(), String> {
+        if !Self::is_valid_window(parent) {
+            return Err("Fenêtre de destination invalide.".into());
+        }
+
+        let hwnd = self
+            .handle()
+            .ok_or_else(|| "Surface vidéo introuvable.".to_string())?;
+
+        let current_parent = unsafe { GetParent(hwnd as HWND) };
+
+        if current_parent != parent as HWND {
+            unsafe {
+                SetLastError(0);
+
+                let previous_parent = SetParent(hwnd as HWND, parent as HWND);
+
+                if previous_parent.is_null() {
+                    let error = GetLastError();
+
+                    if error != 0 {
+                        return Err(format!(
+                            "Impossible de transférer la vidéo : erreur Win32 {error}"
+                        ));
+                    }
+                }
+            }
+
+            println!("[Surface] Native video surface transferred.");
+        }
+
+        self.position(hwnd, x, y, width, height)
     }
 
     pub fn hide(&self) -> Result<(), String> {

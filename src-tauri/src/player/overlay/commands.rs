@@ -10,7 +10,7 @@ use windows_sys::Win32::{
     },
 };
 
-use crate::player::surface::NativeVideoSurface;
+use crate::player::{pip::state::PipState, surface::NativeVideoSurface};
 
 use super::OVERLAY_LABEL;
 
@@ -48,7 +48,10 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
 
     let main_hwnd = window.hwnd().map_err(|error| error.to_string())?.0 as HWND;
 
-    if !enabled
+    let pip = window.state::<PipState>();
+
+    if pip.is_active()
+        || !enabled
         || (unsafe { IsIconic(main_hwnd) }) != 0
         || (unsafe { IsWindowVisible(main_hwnd) }) == 0
     {
@@ -80,11 +83,13 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     let margin = (OVERLAY_MARGIN * scale).round() as i32;
 
     let video_width = video_rect.right - video_rect.left;
+
     let video_height = video_rect.bottom - video_rect.top;
 
     let height = (OVERLAY_HEIGHT * scale).round() as i32;
 
     let height = height.min(video_height - margin * 2);
+
     let width = video_width - margin * 2;
 
     if width <= 0 || height <= 0 {

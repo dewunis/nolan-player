@@ -32,13 +32,19 @@ pub fn run() {
 
             println!("[Database] Migrations applied successfully.");
 
-            // Initialize the native playback engine.
+            // Native playback engine
             player::runtime::initialize(app.handle()).map_err(std::io::Error::other)?;
 
-            // Initialize the player overlay.
+            // Player overlay
             #[cfg(target_os = "windows")]
             if let Err(error) = player::overlay::initialize(app.handle()) {
                 eprintln!("[Overlay] Initialization failed: {error}");
+            }
+
+            // Picture-in-Picture
+            #[cfg(target_os = "windows")]
+            if let Err(error) = player::pip::initialize(app.handle()) {
+                eprintln!("[PiP] Initialization failed: {error}");
             }
 
             Ok(())
@@ -54,10 +60,10 @@ pub fn run() {
             playlists::commands::create_playlist,
             playlists::commands::delete_playlist,
             playlists::commands::import_playlists,
-            // IPTV authentication
+            // IPTV authentication and summary
             iptv::commands::validate_iptv_credentials,
             iptv::commands::get_iptv_summary,
-            // Synchronization
+            // IPTV synchronization
             iptv::sync::commands::sync_playlist,
             iptv::sync::commands::get_sync_status,
             // Catalog
@@ -80,6 +86,15 @@ pub fn run() {
             // Player overlay
             #[cfg(target_os = "windows")]
             player::overlay::commands::player_overlay_sync,
+            // Picture-in-Picture
+            #[cfg(target_os = "windows")]
+            player::pip::commands::player_pip_open,
+            #[cfg(target_os = "windows")]
+            player::pip::commands::player_pip_restore,
+            #[cfg(target_os = "windows")]
+            player::pip::commands::player_pip_release,
+            #[cfg(target_os = "windows")]
+            player::pip::commands::player_pip_is_active,
             // Application lifecycle
             system::commands::exit_application,
         ])
