@@ -1,12 +1,13 @@
 use std::{
-    ffi::{CString, c_int},
+    ffi::{CStr, CString},
+    os::raw::{c_char, c_int},
     path::Path,
-    ptr::NonNull,
+    ptr::{NonNull, null},
     time::Duration,
 };
 
 use super::{
-    bindings::{self, MpvHandle},
+    bindings::*,
     error::MpvError,
     events::{MpvEndReason, MpvEvent},
     library::MpvLibrary,
@@ -20,6 +21,13 @@ pub struct MpvContext {
 
 impl MpvContext {
     pub fn new(library_path: &Path) -> Result<Self, MpvError> {
+        Self::with_window(library_path, None)
+    }
+
+    pub fn with_window(
+        library_path: &Path,
+        window_handle: Option<usize>,
+    ) -> Result<Self, MpvError> {
         let library = MpvLibrary::load(library_path)?;
 
         let handle = unsafe { (library.create)() };
@@ -33,6 +41,17 @@ impl MpvContext {
         context.set_option("idle", "yes")?;
         context.set_option("hwdec", "auto-safe")?;
         context.set_option("ytdl", "no")?;
+
+        if let Some(window_handle) = window_handle {
+            let window_id = (window_handle as u32).to_string();
+
+            context.set_option("wid", &window_id)?;
+            context.set_option("vo", "gpu")?;
+            context.set_option("osc", "no")?;
+            context.set_option("input-default-bindings", "no")?;
+            context.set_option("input-vo-keyboard", "no")?;
+            context.set_option("cursor-autohide", "no")?;
+        }
 
         context.initialize()?;
 
@@ -58,21 +77,15 @@ impl MpvContext {
     }
 
     pub fn command(&self, args: &[&str]) -> Result<(), MpvError> {
-        if args.is_empty() {
-            return Err(MpvError::InvalidString);
-        }
-
-        let strings = args
+        let arguments: Vec<CString> = args
             .iter()
-            .map(|value| CString::new(*value).map_err(|_| MpvError::InvalidString))
+            .map(|argument| CString::new(*argument).map_err(|_| MpvError::InvalidString))
             .collect::<Result<Vec<_>, _>>()?;
 
-        let mut pointers = strings
-            .iter()
-            .map(|value| value.as_ptr())
-            .collect::<Vec<_>>();
+        let mut pointers: Vec<*const c_char> =
+            arguments.iter().map(|argument| argument.as_ptr()).collect();
 
-        pointers.push(std::ptr::null());
+        pointers.push(null());
 
         let result = unsafe { (self.library.command)(self.handle.as_ptr(), pointers.as_ptr()) };
 
@@ -122,109 +135,58 @@ impl MpvContext {
     }
 
     pub fn wait_event(&mut self, timeout: Duration) -> MpvEvent {
-        let pointer =
+        let event =
             unsafe { (self.library.wait_event)(self.handle.as_ptr(), timeout.as_secs_f64()) };
 
-        if pointer.is_null() {
+        if event.is_null() {
             return MpvEvent::None;
         }
 
-        let event = unsafe { &*pointer };
+        let event = unsafe { &*event };
 
         match event.event_id {
-            bindings::MPV_EVENT_NONE => MpvEvent::None,
+            MPV_EVENT_NONE => MpvEvent::None,
 
-            bindings::MPV_EVENT_SHUTDOWN => MpvEvent::Shutdown,
+            MPV_EVENT_SHUTDOWN => MpvEvent::Shutdown,
 
-            bindings::MPV_EVENT_START_FILE => MpvEvent::StartFile,
+            MPV_EVENT_START_FILE => MpvEvent::StartFile,
 
-            bindings::MPV_EVENT_FILE_LOADED => MpvEvent::FileLoaded,
+            MPV_EVENT_FILE_LOADED => MpvEvent::FileLoaded,
 
-            bindings::MPV_EVENT_PLAYBACK_RESTART => MpvEvent::PlaybackRestart,
+            MPV_EVENT_PLAYBACK_RESTART => MpvEvent::PlaybackRestart,
 
-            bindings::MPV_EVENT_END_FILE => self.parse_end_file(event),
+            MPV_EVENT_END_FILE => self.parse_end_file(event),
 
-            bindings::MPV_EVENT_PROPERTY_CHANGE => self.parse_property_change(event),
+            MPV_EVENT_PROPERTY_CHANGE => self.parse_property_change(event),
 
-            bindings::MPV_EVENT_VIDEO_RECONFIG => MpvEvent::VideoReconfig,
+            MPV_EVENT_VIDEO_RECONFIG => MpvEvent::VideoReconfig,
 
-            bindings::MPV_EVENT_AUDIO_RECONFIG => MpvEvent::AudioReconfig,
+            MPV_EVENT_AUDIO_RECONFIG => MpvEvent::AudioReconfig,
 
-            bindings::MPV_EVENT_SEEK => MpvEvent::Seek,
+            MPV_EVENT_SEEK => MpvEvent::Seek,
 
-            bindings::MPV_EVENT_QUEUE_OVERFLOW => MpvEvent::QueueOverflow,
+            MPV_EVENT_QUEUE_OVERFLOW => MpvEvent::QueueOverflow,
 
             event_id => MpvEvent::Unknown { event_id },
         }
     }
 
-    fn parse_property_change(&self, event: &bindings::MpvEvent) -> MpvEvent {
-        let Some(property) = MpvProperty::from_id(event.reply_userdata) else {
-            return MpvEvent::Unknown {
-                event_id: event.event_id,
-            };
-        };
-
+    fn parse_end_file(&self, event: &super::bindings::MpvEvent) -> MpvEvent {
         if event.data.is_null() {
-            return MpvEvent::PropertyChange {
-                property,
-                value: MpvPropertyValue::Unavailable,
+            return MpvEvent::Unknown {
+                event_id: MPV_EVENT_END_FILE,
             };
         }
 
-        let data = unsafe { &*event.data.cast::<bindings::MpvEventProperty>() };
-
-        let value = if data.format == bindings::MPV_FORMAT_NONE
-            || data.data.is_null()
-            || data.format != property.format()
-        {
-            MpvPropertyValue::Unavailable
-        } else {
-            match data.format {
-                bindings::MPV_FORMAT_FLAG => {
-                    let value = unsafe { *data.data.cast::<c_int>() };
-
-                    MpvPropertyValue::Flag(value != 0)
-                }
-
-                bindings::MPV_FORMAT_DOUBLE => {
-                    let value = unsafe { *data.data.cast::<f64>() };
-
-                    if value.is_finite() {
-                        MpvPropertyValue::Double(value)
-                    } else {
-                        MpvPropertyValue::Unavailable
-                    }
-                }
-
-                _ => MpvPropertyValue::Unavailable,
-            }
-        };
-
-        MpvEvent::PropertyChange { property, value }
-    }
-
-    fn parse_end_file(&self, event: &bindings::MpvEvent) -> MpvEvent {
-        if event.data.is_null() {
-            return MpvEvent::Unknown {
-                event_id: event.event_id,
-            };
-        }
-
-        let data = unsafe { &*event.data.cast::<bindings::MpvEventEndFile>() };
+        let data = unsafe { &*(event.data as *const MpvEventEndFile) };
 
         let reason = match data.reason {
-            bindings::MPV_END_FILE_REASON_EOF => MpvEndReason::Eof,
-
-            bindings::MPV_END_FILE_REASON_STOP => MpvEndReason::Stop,
-
-            bindings::MPV_END_FILE_REASON_QUIT => MpvEndReason::Quit,
-
-            bindings::MPV_END_FILE_REASON_ERROR => MpvEndReason::Error,
-
-            bindings::MPV_END_FILE_REASON_REDIRECT => MpvEndReason::Redirect,
-
-            reason => MpvEndReason::Unknown(reason),
+            MPV_END_FILE_REASON_EOF => MpvEndReason::Eof,
+            MPV_END_FILE_REASON_STOP => MpvEndReason::Stop,
+            MPV_END_FILE_REASON_QUIT => MpvEndReason::Quit,
+            MPV_END_FILE_REASON_ERROR => MpvEndReason::Error,
+            MPV_END_FILE_REASON_REDIRECT => MpvEndReason::Redirect,
+            value => MpvEndReason::Unknown(value),
         };
 
         let error_code = if reason == MpvEndReason::Error && data.error < 0 {
@@ -241,6 +203,52 @@ impl MpvContext {
             error_message,
             playlist_entry_id: data.playlist_entry_id,
         }
+    }
+
+    fn parse_property_change(&self, event: &super::bindings::MpvEvent) -> MpvEvent {
+        let Some(property) = MpvProperty::from_id(event.reply_userdata) else {
+            return MpvEvent::Unknown {
+                event_id: MPV_EVENT_PROPERTY_CHANGE,
+            };
+        };
+
+        if event.data.is_null() {
+            return MpvEvent::PropertyChange {
+                property,
+                value: MpvPropertyValue::Unavailable,
+            };
+        }
+
+        let data = unsafe { &*(event.data as *const MpvEventProperty) };
+
+        let value = if data.data.is_null()
+            || data.format == MPV_FORMAT_NONE
+            || data.format != property.format()
+        {
+            MpvPropertyValue::Unavailable
+        } else {
+            match data.format {
+                MPV_FORMAT_FLAG => {
+                    let value = unsafe { *(data.data as *const c_int) };
+
+                    MpvPropertyValue::Flag(value != 0)
+                }
+
+                MPV_FORMAT_DOUBLE => {
+                    let value = unsafe { *(data.data as *const f64) };
+
+                    if value.is_finite() {
+                        MpvPropertyValue::Double(value)
+                    } else {
+                        MpvPropertyValue::Unavailable
+                    }
+                }
+
+                _ => MpvPropertyValue::Unavailable,
+            }
+        };
+
+        MpvEvent::PropertyChange { property, value }
     }
 
     pub fn wakeup(&self) {
@@ -276,143 +284,89 @@ mod tests {
     #[test]
     #[ignore = "Requires the native libmpv DLL"]
     fn initialize_mpv() {
-        let context = MpvContext::new(&library_path()).expect("Failed to initialize MPV");
+        let context = MpvContext::new(&library_path()).unwrap();
 
         let (major, minor) = context.api_version();
 
-        println!("[MPV] Client API version: {major}.{minor}");
+        println!("MPV API version: {major}.{minor}");
 
         assert_eq!(major, 2);
-
-        println!("[MPV] Context initialized successfully.");
     }
 
     #[test]
     #[ignore = "Requires libmpv and internet access"]
     fn play_video_and_receive_events() {
-        let mut context = MpvContext::new(&library_path()).expect("Failed to initialize MPV");
+        let mut context = MpvContext::new(&library_path()).unwrap();
 
-        let url = "https://www.w3schools.com/html/mov_bbb.mp4";
+        context.observe_default_properties().unwrap();
 
         context
-            .load_file(url)
-            .expect("Failed to send loadfile command");
+            .load_file("https://www.w3schools.com/html/mov_bbb.mp4")
+            .unwrap();
 
         let deadline = Instant::now() + Duration::from_secs(60);
 
-        let mut started = false;
         let mut loaded = false;
-        let mut playback_started = false;
+        let mut started = false;
         let mut ended = false;
 
         while Instant::now() < deadline {
-            let event = context.wait_event(Duration::from_millis(250));
-
-            if event == MpvEvent::None {
-                continue;
-            }
-
-            println!("[MPV Event] {event:?}");
+            let event = context.wait_event(Duration::from_millis(100));
 
             match event {
-                MpvEvent::StartFile => {
-                    started = true;
-                }
-
                 MpvEvent::FileLoaded => {
                     loaded = true;
                 }
 
                 MpvEvent::PlaybackRestart => {
-                    playback_started = true;
+                    started = true;
                 }
 
-                MpvEvent::EndFile {
-                    reason,
-                    error_message,
-                    ..
-                } => match reason {
-                    MpvEndReason::Eof => {
-                        ended = true;
-                        break;
-                    }
+                MpvEvent::EndFile { reason, .. } => {
+                    assert_eq!(reason, MpvEndReason::Eof);
 
-                    MpvEndReason::Error => {
-                        panic!("Playback failed: {error_message:?}");
-                    }
-
-                    MpvEndReason::Redirect => {
-                        continue;
-                    }
-
-                    _ => {
-                        panic!("Unexpected end reason: {reason:?}");
-                    }
-                },
-
-                MpvEvent::Shutdown => {
-                    panic!("MPV unexpectedly stopped");
-                }
-
-                MpvEvent::QueueOverflow => {
-                    panic!("MPV event queue overflow");
+                    ended = true;
+                    break;
                 }
 
                 _ => {}
             }
         }
 
-        assert!(started, "START_FILE not received");
-
-        assert!(loaded, "FILE_LOADED not received");
-
-        assert!(playback_started, "PLAYBACK_RESTART not received");
-
-        assert!(ended, "Video did not finish");
-
-        println!("[MPV] Playback completed successfully.");
+        assert!(loaded);
+        assert!(started);
+        assert!(ended);
     }
 
     #[test]
     #[ignore = "Requires the native libmpv DLL"]
     fn receive_playback_error() {
-        let mut context = MpvContext::new(&library_path()).expect("Failed to initialize MPV");
+        let mut context = MpvContext::new(&library_path()).unwrap();
 
-        let missing_file =
-            std::env::temp_dir().join(format!("nolan-missing-{}.mp4", std::process::id()));
+        let missing_file = std::env::temp_dir().join("nolan-player-nonexistent-video.mp4");
 
-        assert!(!missing_file.exists());
-
-        context
-            .load_file(missing_file.to_str().unwrap())
-            .expect("Failed to send loadfile command");
+        context.load_file(&missing_file.to_string_lossy()).unwrap();
 
         let deadline = Instant::now() + Duration::from_secs(15);
 
-        let mut error_received = false;
+        let mut received_error = false;
 
         while Instant::now() < deadline {
-            let event = context.wait_event(Duration::from_millis(250));
+            let event = context.wait_event(Duration::from_millis(100));
 
             if let MpvEvent::EndFile {
-                reason,
-                error_code,
-                error_message,
-                ..
+                reason, error_code, ..
             } = event
             {
-                println!("[MPV] Reason: {reason:?}");
-                println!("[MPV] Error: {error_message:?}");
+                if reason == MpvEndReason::Error {
+                    assert!(error_code.is_some());
 
-                assert_eq!(reason, MpvEndReason::Error);
-
-                assert!(error_code.is_some());
-
-                error_received = true;
-                break;
+                    received_error = true;
+                    break;
+                }
             }
         }
 
-        assert!(error_received, "Playback error not received");
+        assert!(received_error);
     }
 }

@@ -60,6 +60,7 @@ struct EngineInner {
     library_path: PathBuf,
     worker: Mutex<Option<PlayerWorker>>,
     shared: Arc<SharedState>,
+    window_handle: Mutex<Option<usize>>,
 }
 
 #[derive(Clone)]
@@ -83,8 +84,33 @@ impl PlaybackEngine {
                 library_path,
                 worker: Mutex::new(None),
                 shared,
+                window_handle: Mutex::new(None),
             }),
         }
+    }
+
+    pub fn set_window_handle(&self, handle: usize) -> Result<(), String> {
+        if handle == 0 {
+            return Err("Handle de fenêtre invalide.".into());
+        }
+
+        let mut window_handle = self
+            .inner
+            .window_handle
+            .lock()
+            .map_err(|_| "Surface vidéo indisponible.".to_string())?;
+
+        *window_handle = Some(handle);
+
+        Ok(())
+    }
+
+    pub fn window_handle(&self) -> Option<usize> {
+        self.inner
+            .window_handle
+            .lock()
+            .ok()
+            .and_then(|handle| *handle)
     }
 
     pub fn snapshot(&self) -> PlaybackSnapshot {
@@ -131,7 +157,6 @@ impl PlaybackEngine {
             let session_id = state.sessions.next_session();
 
             let volume = state.machine.snapshot().volume;
-
             let muted = state.machine.snapshot().muted;
 
             state
@@ -145,8 +170,6 @@ impl PlaybackEngine {
             (session_id, volume, muted)
         };
 
-        // The previous worker can no longer
-        // modify the active session.
         if let Some(mut previous) = worker.take() {
             if let Err(error) = previous.shutdown() {
                 self.fail_session(session_id, error.clone());
@@ -169,15 +192,18 @@ impl PlaybackEngine {
             }
         }
 
-        let (mut next_worker, events) = match PlayerWorker::spawn(self.inner.library_path.clone()) {
-            Ok(result) => result,
+        let window_handle = self.window_handle();
 
-            Err(error) => {
-                self.fail_session(session_id, error.clone());
+        let (mut next_worker, events) =
+            match PlayerWorker::spawn_with_window(self.inner.library_path.clone(), window_handle) {
+                Ok(result) => result,
 
-                return Err(error);
-            }
-        };
+                Err(error) => {
+                    self.fail_session(session_id, error.clone());
+
+                    return Err(error);
+                }
+            };
 
         if let Err(error) =
             Self::spawn_event_bridge(Arc::clone(&self.inner.shared), session_id, events)
@@ -246,7 +272,6 @@ impl PlaybackEngine {
         {
             let mut state = self.inner.shared.lock();
 
-            // Cancel pending playback requests.
             state.sessions.next_request();
         }
 
@@ -284,8 +309,6 @@ impl PlaybackEngine {
             return;
         }
 
-        // Prevent remaining worker events
-        // from overwriting the error.
         state.sessions.next_session();
 
         state
@@ -316,7 +339,6 @@ impl PlaybackEngine {
         events: Receiver<PlayerWorkerEvent>,
     ) {
         let mut last_publish = Instant::now();
-
         let mut pending_position = false;
 
         loop {
@@ -336,7 +358,7 @@ impl PlaybackEngine {
                             event: MpvEvent::PropertyChange {
                                 property: MpvProperty::TimePos,
                                 ..
-                            },
+                            }
                         }
                     );
 
@@ -351,7 +373,6 @@ impl PlaybackEngine {
                             shared.publish(&state);
 
                             last_publish = Instant::now();
-
                             pending_position = false;
                         }
                     }
@@ -361,9 +382,7 @@ impl PlaybackEngine {
                     }
                 }
 
-                Err(RecvTimeoutError::Timeout) => {
-                    // Flush pending position updates below.
-                }
+                Err(RecvTimeoutError::Timeout) => {}
 
                 Err(RecvTimeoutError::Disconnected) => {
                     if state.machine.snapshot().status != PlaybackStatus::Error {
@@ -384,7 +403,6 @@ impl PlaybackEngine {
                 shared.publish(&state);
 
                 last_publish = Instant::now();
-
                 pending_position = false;
             }
         }
@@ -430,7 +448,7 @@ impl PlaybackEngine {
 mod tests {
     use super::*;
 
-    use crate::player::models::PlaybackMediaType;
+    use crate::player::{models::PlaybackMediaType, mpv::MpvPropertyValue};
 
     fn library_path() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -447,8 +465,7 @@ mod tests {
 
         let snapshot = engine.snapshot();
 
-        assert_eq!(snapshot.status, PlaybackStatus::Idle,);
-
+        assert_eq!(snapshot.status, PlaybackStatus::Idle);
         assert!(!snapshot.initialized);
         assert!(snapshot.media.is_none());
     }
@@ -456,10 +473,9 @@ mod tests {
     #[test]
     fn cloned_engine_shares_state() {
         let engine = PlaybackEngine::new(library_path());
-
         let clone = engine.clone();
 
-        assert!(Arc::ptr_eq(&engine.inner, &clone.inner,));
+        assert!(Arc::ptr_eq(&engine.inner, &clone.inner));
     }
 
     #[test]
@@ -480,7 +496,12 @@ mod tests {
         {
             let mut state = engine.inner.shared.lock();
 
-            state.machine.update_volume(75.0);
+            state.machine.handle_worker_event(&PlayerWorkerEvent::Mpv {
+                event: MpvEvent::PropertyChange {
+                    property: MpvProperty::Volume,
+                    value: MpvPropertyValue::Double(75.0),
+                },
+            });
 
             engine.inner.shared.publish(&state);
         }
@@ -496,14 +517,14 @@ mod tests {
     fn obsolete_session_cannot_update_state() {
         let engine = PlaybackEngine::new(library_path());
 
-        let (old_session, _) = {
+        let old_session = {
             let mut state = engine.inner.shared.lock();
 
             let old_session = state.sessions.next_session();
 
-            let new_session = state.sessions.next_session();
+            state.sessions.next_session();
 
-            (old_session, new_session)
+            old_session
         };
 
         let (tx, rx) = std::sync::mpsc::channel();
@@ -520,6 +541,41 @@ mod tests {
         assert_eq!(engine.snapshot().status, PlaybackStatus::Idle,);
 
         assert!(engine.snapshot().error.is_none());
+    }
+
+    #[test]
+    fn engine_has_no_window_by_default() {
+        let engine = PlaybackEngine::new(library_path());
+
+        assert!(engine.window_handle().is_none());
+    }
+
+    #[test]
+    fn engine_stores_window_handle() {
+        let engine = PlaybackEngine::new(library_path());
+
+        engine.set_window_handle(12345).unwrap();
+
+        assert_eq!(engine.window_handle(), Some(12345));
+    }
+
+    #[test]
+    fn reject_null_window_handle() {
+        let engine = PlaybackEngine::new(library_path());
+
+        assert!(engine.set_window_handle(0).is_err());
+        assert!(engine.window_handle().is_none());
+    }
+
+    #[test]
+    fn cloned_engine_shares_window_handle() {
+        let engine = PlaybackEngine::new(library_path());
+
+        let clone = engine.clone();
+
+        engine.set_window_handle(12345).unwrap();
+
+        assert_eq!(clone.window_handle(), Some(12345));
     }
 
     #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
@@ -543,9 +599,7 @@ mod tests {
             state.sessions.next_request()
         };
 
-        engine
-            .load_resolved(request_id, media, url)
-            .expect("Failed to load video");
+        engine.load_resolved(request_id, media, url).unwrap();
 
         let deadline = Instant::now() + Duration::from_secs(60);
 
@@ -588,7 +642,7 @@ mod tests {
 
         engine.shutdown_blocking().unwrap();
 
-        assert!(playing, "Playback did not start");
-        assert!(ended, "Playback did not finish");
+        assert!(playing);
+        assert!(ended);
     }
 }

@@ -1,6 +1,7 @@
 use tauri::{Manager, WebviewWindow};
-
 use tokio::sync::oneshot;
+
+use crate::player::engine::PlaybackEngine;
 
 use super::{bounds::SurfaceBounds, windows::NativeVideoSurface};
 
@@ -26,7 +27,17 @@ pub async fn player_surface_update(
 
                 let surface = target.state::<NativeVideoSurface>();
 
-                surface.update_bounds(parent, bounds)
+                surface.update_bounds(parent, bounds)?;
+
+                let hwnd = surface
+                    .handle()
+                    .ok_or_else(|| "Surface vidéo introuvable.".to_string())?;
+
+                let engine = target.state::<PlaybackEngine>();
+
+                engine.set_window_handle(hwnd)?;
+
+                Ok(())
             })();
 
             let _ = tx.send(result);

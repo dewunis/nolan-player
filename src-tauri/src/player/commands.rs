@@ -3,13 +3,33 @@ use tauri::State;
 
 use super::{engine::PlaybackEngine, models::PlaybackRequest, state::PlaybackSnapshot};
 
+#[cfg(target_os = "windows")]
+use super::surface::NativeVideoSurface;
+
 #[tauri::command]
 pub async fn player_load(
     engine: State<'_, PlaybackEngine>,
     pool: State<'_, SqlitePool>,
     request: PlaybackRequest,
+    #[cfg(target_os = "windows")] surface: State<'_, NativeVideoSurface>,
 ) -> Result<(), String> {
-    engine.load(pool.inner(), request).await
+    #[cfg(target_os = "windows")]
+    {
+        let hwnd = surface
+            .handle()
+            .ok_or_else(|| "La surface vidéo n'est pas encore prête.".to_string())?;
+
+        engine.set_window_handle(hwnd)?;
+
+        engine.load(pool.inner(), request).await
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (engine, pool, request);
+
+        Err("La lecture native n'est pas encore disponible sur cette plateforme.".into())
+    }
 }
 
 #[tauri::command]

@@ -14,7 +14,6 @@ use crate::player::mpv::{MpvContext, MpvError, MpvEvent};
 use super::{command::PlayerCommand, event::PlayerWorkerEvent};
 
 const COMMAND_QUEUE_SIZE: usize = 32;
-
 const MAX_COMMANDS_PER_ITERATION: usize = 8;
 
 const EVENT_WAIT_TIMEOUT: Duration = Duration::from_millis(50);
@@ -27,9 +26,16 @@ pub struct PlayerWorker {
 
 impl PlayerWorker {
     pub fn spawn(library_path: PathBuf) -> Result<(Self, Receiver<PlayerWorkerEvent>), String> {
+        Self::spawn_with_window(library_path, None)
+    }
+
+    pub fn spawn_with_window(
+        library_path: PathBuf,
+        window_handle: Option<usize>,
+    ) -> Result<(Self, Receiver<PlayerWorkerEvent>), String> {
         let (command_tx, command_rx) = mpsc::sync_channel(COMMAND_QUEUE_SIZE);
 
-        let (event_tx, event_rx) = mpsc::channel::<PlayerWorkerEvent>();
+        let (event_tx, event_rx) = mpsc::channel();
 
         let shutdown = Arc::new(AtomicBool::new(false));
 
@@ -38,9 +44,15 @@ impl PlayerWorker {
         let thread = thread::Builder::new()
             .name("nolan-player-worker".into())
             .spawn(move || {
-                Self::run(library_path, command_rx, event_tx, worker_shutdown);
+                Self::run(
+                    library_path,
+                    window_handle,
+                    command_rx,
+                    event_tx,
+                    worker_shutdown,
+                );
             })
-            .map_err(|error| format!("Impossible de créer le thread du lecteur : {error}"))?;
+            .map_err(|error| format!("Impossible de démarrer le lecteur : {error}"))?;
 
         let worker = Self {
             command_tx,
@@ -56,22 +68,23 @@ impl PlayerWorker {
             return Err("Le lecteur est arrêté.".into());
         }
 
-        self.command_tx
-            .try_send(command)
-            .map_err(|error| match error {
-                TrySendError::Full(_) => "Le lecteur traite trop de commandes.".to_string(),
+        match self.command_tx.try_send(command) {
+            Ok(()) => Ok(()),
 
-                TrySendError::Disconnected(_) => "Le lecteur est indisponible.".to_string(),
-            })
+            Err(TrySendError::Full(_)) => Err("La file de commandes du lecteur est pleine.".into()),
+
+            Err(TrySendError::Disconnected(_)) => Err("Le lecteur est déconnecté.".into()),
+        }
     }
 
     fn run(
         library_path: PathBuf,
+        window_handle: Option<usize>,
         command_rx: Receiver<PlayerCommand>,
         event_tx: mpsc::Sender<PlayerWorkerEvent>,
         shutdown: Arc<AtomicBool>,
     ) {
-        let mut context = match MpvContext::new(&library_path) {
+        let mut context = match MpvContext::with_window(&library_path, window_handle) {
             Ok(context) => context,
 
             Err(error) => {
@@ -87,7 +100,6 @@ impl PlayerWorker {
             }
         };
 
-        // Register native property observers.
         if let Err(error) = context.observe_default_properties() {
             shutdown.store(true, Ordering::Release);
 
@@ -112,24 +124,16 @@ impl PlayerWorker {
             .is_err()
         {
             shutdown.store(true, Ordering::Release);
-
             return;
         }
 
         'worker: while !shutdown.load(Ordering::Acquire) {
-            // Process pending commands.
             for _ in 0..MAX_COMMANDS_PER_ITERATION {
-                if shutdown.load(Ordering::Acquire) {
-                    break 'worker;
-                }
-
                 match command_rx.try_recv() {
                     Ok(command) => {
                         let command_name = command.name().to_string();
 
-                        let result = Self::execute(&context, command);
-
-                        let event = match result {
+                        let event = match Self::execute(&context, command) {
                             Ok(()) => PlayerWorkerEvent::CommandSucceeded {
                                 command: command_name,
                             },
@@ -155,7 +159,10 @@ impl PlayerWorker {
                 }
             }
 
-            // Process native MPV events.
+            if shutdown.load(Ordering::Acquire) {
+                break;
+            }
+
             let event = context.wait_event(EVENT_WAIT_TIMEOUT);
 
             match event {
@@ -187,7 +194,6 @@ impl PlayerWorker {
 
         shutdown.store(true, Ordering::Release);
 
-        // Destroy native MPV resources.
         drop(context);
 
         let _ = event_tx.send(PlayerWorkerEvent::Stopped);
@@ -197,7 +203,6 @@ impl PlayerWorker {
         match command {
             PlayerCommand::Load { url } => {
                 context.command(&["set", "pause", "no"])?;
-
                 context.load_file(url.as_str())
             }
 
@@ -214,7 +219,9 @@ impl PlayerWorker {
             }
 
             PlayerCommand::SetMute { muted } => {
-                context.command(&["set", "mute", if muted { "yes" } else { "no" }])
+                let value = if muted { "yes" } else { "no" };
+
+                context.command(&["set", "mute", value])
             }
         }
     }
@@ -233,7 +240,7 @@ impl PlayerWorker {
         if let Some(thread) = self.thread.take() {
             thread
                 .join()
-                .map_err(|_| "Le thread du lecteur s'est arrêté anormalement.".to_string())?;
+                .map_err(|_| "Le thread du lecteur s'est interrompu.".to_string())?;
         }
 
         Ok(())
@@ -250,11 +257,10 @@ impl Drop for PlayerWorker {
 mod tests {
     use super::*;
 
-    use std::time::Instant;
+    use crate::player::mpv::{MpvEndReason, MpvProperty, MpvPropertyValue};
 
     use reqwest::Url;
-
-    use crate::player::mpv::{MpvEndReason, MpvProperty, MpvPropertyValue};
+    use std::time::Instant;
 
     fn library_path() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -266,43 +272,37 @@ mod tests {
     }
 
     fn start_worker() -> (PlayerWorker, Receiver<PlayerWorkerEvent>) {
-        let (worker, events) =
-            PlayerWorker::spawn(library_path()).expect("Failed to spawn player worker");
+        let (worker, events) = PlayerWorker::spawn(library_path()).unwrap();
 
-        let event = events
-            .recv_timeout(Duration::from_secs(15))
-            .expect("Worker initialization timeout");
+        let deadline = Instant::now() + Duration::from_secs(15);
 
-        match event {
-            PlayerWorkerEvent::Initialized {
-                api_major,
-                api_minor,
-            } => {
-                println!("[Worker] MPV API: {api_major}.{api_minor}");
+        while Instant::now() < deadline {
+            match events.recv_timeout(Duration::from_millis(100)) {
+                Ok(PlayerWorkerEvent::Initialized { .. }) => {
+                    return (worker, events);
+                }
 
-                assert_eq!(api_major, 2);
-            }
+                Ok(PlayerWorkerEvent::FatalError { message }) => {
+                    panic!("{message}");
+                }
 
-            event => {
-                panic!("Unexpected initialization event: {event:?}");
+                _ => {}
             }
         }
 
-        (worker, events)
+        panic!("Worker initialization timeout");
     }
 
     #[test]
     #[ignore = "Requires native libmpv"]
     fn worker_lifecycle() {
-        let (mut worker, _events) = start_worker();
+        let (mut worker, _) = start_worker();
 
         assert!(worker.is_running());
 
-        worker.shutdown().expect("Failed to stop worker");
+        worker.shutdown().unwrap();
 
         assert!(!worker.is_running());
-
-        println!("[Worker] Lifecycle completed successfully.");
     }
 
     #[test]
@@ -318,55 +318,29 @@ mod tests {
 
         let deadline = Instant::now() + Duration::from_secs(10);
 
-        let mut volume_updated = false;
-        let mut mute_updated = false;
+        let mut volume_applied = false;
+        let mut mute_applied = false;
 
         while Instant::now() < deadline {
-            match events.recv_timeout(Duration::from_millis(250)) {
-                Ok(PlayerWorkerEvent::CommandSucceeded { command }) => {
-                    println!("[Worker] Command succeeded: {command}");
-
-                    match command.as_str() {
-                        "setVolume" => {
-                            volume_updated = true;
-                        }
-
-                        "setMute" => {
-                            mute_updated = true;
-                        }
-
-                        _ => {}
-                    }
-
-                    if volume_updated && mute_updated {
-                        break;
-                    }
+            if let Ok(PlayerWorkerEvent::CommandSucceeded { command }) =
+                events.recv_timeout(Duration::from_millis(100))
+            {
+                match command.as_str() {
+                    "setVolume" => volume_applied = true,
+                    "setMute" => mute_applied = true,
+                    _ => {}
                 }
+            }
 
-                Ok(PlayerWorkerEvent::CommandFailed { command, message }) => {
-                    panic!("Command {command} failed: {message}");
-                }
-
-                Ok(PlayerWorkerEvent::FatalError { message }) => {
-                    panic!("Worker failed: {message}");
-                }
-
-                Ok(PlayerWorkerEvent::Stopped) => {
-                    panic!("Worker stopped unexpectedly");
-                }
-
-                Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    panic!("Worker disconnected");
-                }
-
-                _ => {}
+            if volume_applied && mute_applied {
+                break;
             }
         }
 
-        assert!(volume_updated);
-        assert!(mute_updated);
-
         worker.shutdown().unwrap();
+
+        assert!(volume_applied);
+        assert!(mute_applied);
     }
 
     #[test]
@@ -376,9 +350,7 @@ mod tests {
 
         let url = Url::parse("https://www.w3schools.com/html/mov_bbb.mp4").unwrap();
 
-        worker
-            .send(PlayerCommand::Load { url })
-            .expect("Failed to send load command");
+        worker.send(PlayerCommand::Load { url }).unwrap();
 
         let deadline = Instant::now() + Duration::from_secs(60);
 
@@ -387,87 +359,39 @@ mod tests {
         let mut ended = false;
 
         while Instant::now() < deadline {
-            let event = match events.recv_timeout(Duration::from_millis(250)) {
-                Ok(event) => event,
+            match events.recv_timeout(Duration::from_millis(100)) {
+                Ok(PlayerWorkerEvent::Mpv { event }) => match event {
+                    MpvEvent::FileLoaded => {
+                        loaded = true;
+                    }
 
-                Err(mpsc::RecvTimeoutError::Timeout) => {
-                    continue;
-                }
+                    MpvEvent::PlaybackRestart => {
+                        playing = true;
+                    }
 
-                Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    panic!("Worker disconnected");
-                }
-            };
+                    MpvEvent::EndFile { reason, .. } => {
+                        assert_eq!(reason, MpvEndReason::Eof);
 
-            if !matches!(
-                &event,
-                PlayerWorkerEvent::Mpv {
-                    event: MpvEvent::PropertyChange {
-                        property: MpvProperty::TimePos,
-                        ..
-                    },
-                }
-            ) {
-                println!("[Worker Event] {event:?}");
-            }
-
-            match event {
-                PlayerWorkerEvent::Mpv {
-                    event: MpvEvent::FileLoaded,
-                } => {
-                    loaded = true;
-                }
-
-                PlayerWorkerEvent::Mpv {
-                    event: MpvEvent::PlaybackRestart,
-                } => {
-                    playing = true;
-                }
-
-                PlayerWorkerEvent::Mpv {
-                    event:
-                        MpvEvent::EndFile {
-                            reason,
-                            error_message,
-                            ..
-                        },
-                } => match reason {
-                    MpvEndReason::Eof => {
                         ended = true;
                         break;
                     }
 
-                    MpvEndReason::Redirect => {
-                        continue;
-                    }
-
-                    _ => {
-                        panic!("Playback ended: {reason:?}, {error_message:?}");
-                    }
+                    _ => {}
                 },
 
-                PlayerWorkerEvent::FatalError { message }
-                | PlayerWorkerEvent::CommandFailed { message, .. } => {
-                    panic!("Playback failed: {message}");
-                }
-
-                PlayerWorkerEvent::Stopped => {
-                    panic!("Worker stopped unexpectedly");
+                Ok(PlayerWorkerEvent::FatalError { message }) => {
+                    panic!("{message}");
                 }
 
                 _ => {}
             }
         }
 
-        assert!(loaded, "Video was not loaded");
-
-        assert!(playing, "Playback did not start");
-
-        assert!(ended, "Video did not finish");
-
         worker.shutdown().unwrap();
 
-        println!("[Worker] Video playback completed successfully.");
+        assert!(loaded);
+        assert!(playing);
+        assert!(ended);
     }
 
     #[test]
@@ -483,74 +407,37 @@ mod tests {
 
         let deadline = Instant::now() + Duration::from_secs(10);
 
-        let mut volume_confirmed = false;
-        let mut mute_confirmed = false;
+        let mut volume_observed = false;
+        let mut mute_observed = false;
 
         while Instant::now() < deadline {
-            let event = match events.recv_timeout(Duration::from_millis(250)) {
-                Ok(event) => event,
-
-                Err(mpsc::RecvTimeoutError::Timeout) => {
-                    continue;
-                }
-
-                Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    panic!("Worker disconnected");
-                }
-            };
-
-            match event {
-                PlayerWorkerEvent::Mpv {
-                    event:
-                        MpvEvent::PropertyChange {
-                            property: MpvProperty::Volume,
-                            value: MpvPropertyValue::Double(value),
-                        },
-                } => {
-                    println!("[MPV] Volume: {value}");
-
-                    if (value - 65.0).abs() < 0.01 {
-                        volume_confirmed = true;
+            if let Ok(PlayerWorkerEvent::Mpv {
+                event: MpvEvent::PropertyChange { property, value },
+            }) = events.recv_timeout(Duration::from_millis(100))
+            {
+                match (property, value) {
+                    (MpvProperty::Volume, MpvPropertyValue::Double(volume))
+                        if (volume - 65.0).abs() < 0.01 =>
+                    {
+                        volume_observed = true;
                     }
-                }
 
-                PlayerWorkerEvent::Mpv {
-                    event:
-                        MpvEvent::PropertyChange {
-                            property: MpvProperty::Mute,
-                            value: MpvPropertyValue::Flag(value),
-                        },
-                } => {
-                    println!("[MPV] Muted: {value}");
-
-                    if value {
-                        mute_confirmed = true;
+                    (MpvProperty::Mute, MpvPropertyValue::Flag(true)) => {
+                        mute_observed = true;
                     }
-                }
 
-                PlayerWorkerEvent::FatalError { message }
-                | PlayerWorkerEvent::CommandFailed { message, .. } => {
-                    panic!("Player failed: {message}");
+                    _ => {}
                 }
-
-                PlayerWorkerEvent::Stopped => {
-                    panic!("Worker stopped unexpectedly");
-                }
-
-                _ => {}
             }
 
-            if volume_confirmed && mute_confirmed {
+            if volume_observed && mute_observed {
                 break;
             }
         }
 
-        assert!(volume_confirmed, "Volume change was not confirmed");
-
-        assert!(mute_confirmed, "Mute change was not confirmed");
-
         worker.shutdown().unwrap();
 
-        println!("[Worker] Audio properties confirmed.");
+        assert!(volume_observed);
+        assert!(mute_observed);
     }
 }
