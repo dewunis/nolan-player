@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+use super::properties::{MpvProperty, MpvPropertyValue};
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum MpvEndReason {
@@ -11,7 +13,7 @@ pub enum MpvEndReason {
     Unknown(i32),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(
     tag = "type",
     rename_all = "camelCase",
@@ -33,6 +35,11 @@ pub enum MpvEvent {
         error_code: Option<i32>,
         error_message: Option<String>,
         playlist_entry_id: i64,
+    },
+
+    PropertyChange {
+        property: MpvProperty,
+        value: MpvPropertyValue,
     },
 
     VideoReconfig,

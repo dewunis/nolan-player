@@ -1,10 +1,16 @@
-use std::{ffi::CString, path::Path, ptr::NonNull, time::Duration};
+use std::{
+    ffi::{CString, c_int},
+    path::Path,
+    ptr::NonNull,
+    time::Duration,
+};
 
 use super::{
     bindings::{self, MpvHandle},
     error::MpvError,
     events::{MpvEndReason, MpvEvent},
     library::MpvLibrary,
+    properties::{MpvProperty, MpvPropertyValue},
 };
 
 pub struct MpvContext {
@@ -85,6 +91,36 @@ impl MpvContext {
         self.library.api_version()
     }
 
+    pub fn observe_property(&self, property: MpvProperty) -> Result<(), MpvError> {
+        let name = CString::new(property.name()).map_err(|_| MpvError::InvalidString)?;
+
+        let result = unsafe {
+            (self.library.observe_property)(
+                self.handle.as_ptr(),
+                property.id(),
+                name.as_ptr(),
+                property.format(),
+            )
+        };
+
+        self.library.check_error(result)
+    }
+
+    pub fn observe_default_properties(&self) -> Result<(), MpvError> {
+        for property in MpvProperty::ALL {
+            self.observe_property(property)?;
+        }
+
+        Ok(())
+    }
+
+    pub fn unobserve_property(&self, property: MpvProperty) -> Result<(), MpvError> {
+        let result =
+            unsafe { (self.library.unobserve_property)(self.handle.as_ptr(), property.id()) };
+
+        self.library.check_error(result)
+    }
+
     pub fn wait_event(&mut self, timeout: Duration) -> MpvEvent {
         let pointer =
             unsafe { (self.library.wait_event)(self.handle.as_ptr(), timeout.as_secs_f64()) };
@@ -108,6 +144,8 @@ impl MpvContext {
 
             bindings::MPV_EVENT_END_FILE => self.parse_end_file(event),
 
+            bindings::MPV_EVENT_PROPERTY_CHANGE => self.parse_property_change(event),
+
             bindings::MPV_EVENT_VIDEO_RECONFIG => MpvEvent::VideoReconfig,
 
             bindings::MPV_EVENT_AUDIO_RECONFIG => MpvEvent::AudioReconfig,
@@ -118,6 +156,52 @@ impl MpvContext {
 
             event_id => MpvEvent::Unknown { event_id },
         }
+    }
+
+    fn parse_property_change(&self, event: &bindings::MpvEvent) -> MpvEvent {
+        let Some(property) = MpvProperty::from_id(event.reply_userdata) else {
+            return MpvEvent::Unknown {
+                event_id: event.event_id,
+            };
+        };
+
+        if event.data.is_null() {
+            return MpvEvent::PropertyChange {
+                property,
+                value: MpvPropertyValue::Unavailable,
+            };
+        }
+
+        let data = unsafe { &*event.data.cast::<bindings::MpvEventProperty>() };
+
+        let value = if data.format == bindings::MPV_FORMAT_NONE
+            || data.data.is_null()
+            || data.format != property.format()
+        {
+            MpvPropertyValue::Unavailable
+        } else {
+            match data.format {
+                bindings::MPV_FORMAT_FLAG => {
+                    let value = unsafe { *data.data.cast::<c_int>() };
+
+                    MpvPropertyValue::Flag(value != 0)
+                }
+
+                bindings::MPV_FORMAT_DOUBLE => {
+                    let value = unsafe { *data.data.cast::<f64>() };
+
+                    if value.is_finite() {
+                        MpvPropertyValue::Double(value)
+                    } else {
+                        MpvPropertyValue::Unavailable
+                    }
+                }
+
+                _ => MpvPropertyValue::Unavailable,
+            }
+        };
+
+        MpvEvent::PropertyChange { property, value }
     }
 
     fn parse_end_file(&self, event: &bindings::MpvEvent) -> MpvEvent {
@@ -192,9 +276,7 @@ mod tests {
     #[test]
     #[ignore = "Requires the native libmpv DLL"]
     fn initialize_mpv() {
-        let path = library_path();
-
-        let context = MpvContext::new(&path).expect("Failed to initialize MPV");
+        let context = MpvContext::new(&library_path()).expect("Failed to initialize MPV");
 
         let (major, minor) = context.api_version();
 
@@ -256,7 +338,7 @@ mod tests {
                     }
 
                     MpvEndReason::Error => {
-                        panic!("Playback failed: {:?}", error_message);
+                        panic!("Playback failed: {error_message:?}");
                     }
 
                     MpvEndReason::Redirect => {
@@ -264,7 +346,7 @@ mod tests {
                     }
 
                     _ => {
-                        panic!("Unexpected end reason: {:?}", reason);
+                        panic!("Unexpected end reason: {reason:?}");
                     }
                 },
 
@@ -281,8 +363,11 @@ mod tests {
         }
 
         assert!(started, "START_FILE not received");
+
         assert!(loaded, "FILE_LOADED not received");
+
         assert!(playback_started, "PLAYBACK_RESTART not received");
+
         assert!(ended, "Video did not finish");
 
         println!("[MPV] Playback completed successfully.");

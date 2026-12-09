@@ -16,6 +16,7 @@ pub const MPV_EVENT_VIDEO_RECONFIG: c_int = 17;
 pub const MPV_EVENT_AUDIO_RECONFIG: c_int = 18;
 pub const MPV_EVENT_SEEK: c_int = 20;
 pub const MPV_EVENT_PLAYBACK_RESTART: c_int = 21;
+pub const MPV_EVENT_PROPERTY_CHANGE: c_int = 22;
 pub const MPV_EVENT_QUEUE_OVERFLOW: c_int = 24;
 
 // End file reasons
@@ -25,6 +26,12 @@ pub const MPV_END_FILE_REASON_STOP: c_int = 2;
 pub const MPV_END_FILE_REASON_QUIT: c_int = 3;
 pub const MPV_END_FILE_REASON_ERROR: c_int = 4;
 pub const MPV_END_FILE_REASON_REDIRECT: c_int = 5;
+
+// Property formats
+
+pub const MPV_FORMAT_NONE: c_int = 0;
+pub const MPV_FORMAT_FLAG: c_int = 3;
+pub const MPV_FORMAT_DOUBLE: c_int = 5;
 
 // Event structures
 
@@ -43,6 +50,13 @@ pub struct MpvEventEndFile {
     pub playlist_entry_id: i64,
     pub playlist_insert_id: i64,
     pub playlist_insert_num_entries: c_int,
+}
+
+#[repr(C)]
+pub struct MpvEventProperty {
+    pub name: *const c_char,
+    pub format: c_int,
+    pub data: *mut c_void,
 }
 
 // Context functions
@@ -69,3 +83,15 @@ pub type MpvWaitEvent =
     unsafe extern "C" fn(ctx: *mut MpvHandle, timeout: c_double) -> *mut MpvEvent;
 
 pub type MpvWakeup = unsafe extern "C" fn(ctx: *mut MpvHandle);
+
+// Property observation functions
+
+pub type MpvObserveProperty = unsafe extern "C" fn(
+    ctx: *mut MpvHandle,
+    reply_userdata: u64,
+    name: *const c_char,
+    format: c_int,
+) -> c_int;
+
+pub type MpvUnobserveProperty =
+    unsafe extern "C" fn(ctx: *mut MpvHandle, reply_userdata: u64) -> c_int;

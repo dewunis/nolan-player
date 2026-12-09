@@ -14,6 +14,9 @@ pub struct MpvLibrary {
     pub(super) wait_event: MpvWaitEvent,
     pub(super) wakeup: MpvWakeup,
 
+    pub(super) observe_property: MpvObserveProperty,
+    pub(super) unobserve_property: MpvUnobserveProperty,
+
     error_string: MpvErrorString,
     client_api_version: MpvClientApiVersion,
 
@@ -46,6 +49,12 @@ impl MpvLibrary {
 
             let wakeup = Self::load_symbol::<MpvWakeup>(&library, b"mpv_wakeup\0")?;
 
+            let observe_property =
+                Self::load_symbol::<MpvObserveProperty>(&library, b"mpv_observe_property\0")?;
+
+            let unobserve_property =
+                Self::load_symbol::<MpvUnobserveProperty>(&library, b"mpv_unobserve_property\0")?;
+
             let error_string =
                 Self::load_symbol::<MpvErrorString>(&library, b"mpv_error_string\0")?;
 
@@ -67,6 +76,8 @@ impl MpvLibrary {
                 command,
                 wait_event,
                 wakeup,
+                observe_property,
+                unobserve_property,
                 error_string,
                 client_api_version,
                 _library: library,

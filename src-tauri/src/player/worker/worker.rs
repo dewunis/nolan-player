@@ -14,7 +14,9 @@ use crate::player::mpv::{MpvContext, MpvError, MpvEvent};
 use super::{command::PlayerCommand, event::PlayerWorkerEvent};
 
 const COMMAND_QUEUE_SIZE: usize = 32;
+
 const MAX_COMMANDS_PER_ITERATION: usize = 8;
+
 const EVENT_WAIT_TIMEOUT: Duration = Duration::from_millis(50);
 
 pub struct PlayerWorker {
@@ -85,6 +87,21 @@ impl PlayerWorker {
             }
         };
 
+        // Register native property observers.
+        if let Err(error) = context.observe_default_properties() {
+            shutdown.store(true, Ordering::Release);
+
+            let _ = event_tx.send(PlayerWorkerEvent::FatalError {
+                message: error.to_string(),
+            });
+
+            drop(context);
+
+            let _ = event_tx.send(PlayerWorkerEvent::Stopped);
+
+            return;
+        }
+
         let (api_major, api_minor) = context.api_version();
 
         if event_tx
@@ -95,6 +112,7 @@ impl PlayerWorker {
             .is_err()
         {
             shutdown.store(true, Ordering::Release);
+
             return;
         }
 
@@ -169,7 +187,7 @@ impl PlayerWorker {
 
         shutdown.store(true, Ordering::Release);
 
-        // Destroy the native MPV context.
+        // Destroy native MPV resources.
         drop(context);
 
         let _ = event_tx.send(PlayerWorkerEvent::Stopped);
@@ -232,10 +250,11 @@ impl Drop for PlayerWorker {
 mod tests {
     use super::*;
 
-    use reqwest::Url;
     use std::time::Instant;
 
-    use crate::player::mpv::MpvEndReason;
+    use reqwest::Url;
+
+    use crate::player::mpv::{MpvEndReason, MpvProperty, MpvPropertyValue};
 
     fn library_path() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -308,8 +327,14 @@ mod tests {
                     println!("[Worker] Command succeeded: {command}");
 
                     match command.as_str() {
-                        "setVolume" => volume_updated = true,
-                        "setMute" => mute_updated = true,
+                        "setVolume" => {
+                            volume_updated = true;
+                        }
+
+                        "setMute" => {
+                            mute_updated = true;
+                        }
+
                         _ => {}
                     }
 
@@ -328,6 +353,10 @@ mod tests {
 
                 Ok(PlayerWorkerEvent::Stopped) => {
                     panic!("Worker stopped unexpectedly");
+                }
+
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    panic!("Worker disconnected");
                 }
 
                 _ => {}
@@ -370,7 +399,17 @@ mod tests {
                 }
             };
 
-            println!("[Worker Event] {event:?}");
+            if !matches!(
+                &event,
+                PlayerWorkerEvent::Mpv {
+                    event: MpvEvent::PropertyChange {
+                        property: MpvProperty::TimePos,
+                        ..
+                    },
+                }
+            ) {
+                println!("[Worker Event] {event:?}");
+            }
 
             match event {
                 PlayerWorkerEvent::Mpv {
@@ -421,11 +460,97 @@ mod tests {
         }
 
         assert!(loaded, "Video was not loaded");
+
         assert!(playing, "Playback did not start");
+
         assert!(ended, "Video did not finish");
 
         worker.shutdown().unwrap();
 
         println!("[Worker] Video playback completed successfully.");
+    }
+
+    #[test]
+    #[ignore = "Requires native libmpv"]
+    fn worker_observes_audio_properties() {
+        let (mut worker, events) = start_worker();
+
+        worker
+            .send(PlayerCommand::SetVolume { volume: 65 })
+            .unwrap();
+
+        worker.send(PlayerCommand::SetMute { muted: true }).unwrap();
+
+        let deadline = Instant::now() + Duration::from_secs(10);
+
+        let mut volume_confirmed = false;
+        let mut mute_confirmed = false;
+
+        while Instant::now() < deadline {
+            let event = match events.recv_timeout(Duration::from_millis(250)) {
+                Ok(event) => event,
+
+                Err(mpsc::RecvTimeoutError::Timeout) => {
+                    continue;
+                }
+
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    panic!("Worker disconnected");
+                }
+            };
+
+            match event {
+                PlayerWorkerEvent::Mpv {
+                    event:
+                        MpvEvent::PropertyChange {
+                            property: MpvProperty::Volume,
+                            value: MpvPropertyValue::Double(value),
+                        },
+                } => {
+                    println!("[MPV] Volume: {value}");
+
+                    if (value - 65.0).abs() < 0.01 {
+                        volume_confirmed = true;
+                    }
+                }
+
+                PlayerWorkerEvent::Mpv {
+                    event:
+                        MpvEvent::PropertyChange {
+                            property: MpvProperty::Mute,
+                            value: MpvPropertyValue::Flag(value),
+                        },
+                } => {
+                    println!("[MPV] Muted: {value}");
+
+                    if value {
+                        mute_confirmed = true;
+                    }
+                }
+
+                PlayerWorkerEvent::FatalError { message }
+                | PlayerWorkerEvent::CommandFailed { message, .. } => {
+                    panic!("Player failed: {message}");
+                }
+
+                PlayerWorkerEvent::Stopped => {
+                    panic!("Worker stopped unexpectedly");
+                }
+
+                _ => {}
+            }
+
+            if volume_confirmed && mute_confirmed {
+                break;
+            }
+        }
+
+        assert!(volume_confirmed, "Volume change was not confirmed");
+
+        assert!(mute_confirmed, "Mute change was not confirmed");
+
+        worker.shutdown().unwrap();
+
+        println!("[Worker] Audio properties confirmed.");
     }
 }

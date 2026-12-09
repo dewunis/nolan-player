@@ -41,6 +41,10 @@ pub struct PlaybackSnapshot {
 
     pub duration: Option<f64>,
 
+    pub seekable: Option<bool>,
+
+    pub speed: Option<f64>,
+
     pub error: Option<PlaybackError>,
 
     pub revision: u64,
@@ -56,16 +60,16 @@ impl Default for PlaybackSnapshot {
             media: None,
 
             paused: false,
-
             buffering: false,
 
             volume: None,
-
             muted: None,
 
             position: None,
-
             duration: None,
+
+            seekable: None,
+            speed: None,
 
             error: None,
 
