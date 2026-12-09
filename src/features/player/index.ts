@@ -8,6 +8,8 @@ export { usePlayerOverlay } from "./hooks/usePlayerOverlay";
 
 export { usePictureInPicture } from "./hooks/usePictureInPicture";
 
+export { useFullscreen } from "./hooks/useFullscreen";
+
 export { NativeVideoSurface } from "./components/NativeVideoSurface";
 
 export { PlayerControls } from "./components/PlayerControls";

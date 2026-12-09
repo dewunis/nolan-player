@@ -1,10 +1,15 @@
-import { useState } from "react";
+import {
+    useEffect,
+    useState,
+} from "react";
 
 import {
     CalendarDays,
     Clock,
     Tv,
 } from "lucide-react";
+
+import { cn } from "@/lib/utils";
 
 import { Badge } from "@/components/ui/badge";
 
@@ -21,7 +26,9 @@ import { Separator } from "@/components/ui/separator";
 
 import { Icon } from "@/components/common/Icon";
 
-import type { CatalogItem } from "@/core/iptv/catalog.types";
+import type {
+    CatalogItem,
+} from "@/core/iptv/catalog.types";
 
 import {
     NativeVideoSurface,
@@ -29,9 +36,21 @@ import {
     usePlayerOverlay,
 } from "@/features/player";
 
-import { usePlaylistStore } from "@/features/playlists";
+import {
+    useFullscreen,
+} from "@/features/player/hooks/useFullscreen";
 
-import { useLivePlayback } from "../hooks/useLivePlayback";
+import {
+    usePlaylistStore,
+} from "@/features/playlists";
+
+import {
+    fullscreenService,
+} from "@/infra/player/tauri-fullscreen.service";
+
+import {
+    useLivePlayback,
+} from "../hooks/useLivePlayback";
 
 import { ChannelLogo } from "./ChannelLogo";
 import { LivePlaybackStatus } from "./LivePlaybackStatus";
@@ -74,7 +93,10 @@ function SelectedChannelPreview({
         (state) => state.activePlaylistId
     );
 
-    const [surfaceReady, setSurfaceReady] = useState(false);
+    const [surfaceReady, setSurfaceReady] =
+        useState(false);
+
+    const fullscreen = useFullscreen();
 
     const playback = useLivePlayback({
         playlistId,
@@ -91,38 +113,100 @@ function SelectedChannelPreview({
         onReload: playback.retry,
     });
 
-    return (
-        <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+    useEffect(() => {
+        function handleKeyDown(event: KeyboardEvent) {
+            if (
+                event.key === "Escape" &&
+                fullscreen.isFullscreen
+            ) {
+                event.preventDefault();
 
-            {/* Video player */}
-            <div className="flex shrink-0 flex-col gap-3 p-5 pb-3">
+                void fullscreen.exit();
+            }
+        }
+
+        window.addEventListener(
+            "keydown",
+            handleKeyDown
+        );
+
+        return () => {
+            window.removeEventListener(
+                "keydown",
+                handleKeyDown
+            );
+        };
+    }, [
+        fullscreen.isFullscreen,
+        fullscreen.exit,
+    ]);
+
+    useEffect(() => {
+        return () => {
+            void fullscreenService
+                .isFullscreen()
+                .then((active) => {
+                    if (active) {
+                        return fullscreenService
+                            .setFullscreen(false);
+                    }
+                })
+                .catch(console.error);
+        };
+    }, []);
+
+    return (
+        <div
+            className={cn(
+                "flex h-full min-h-0 min-w-0 flex-col overflow-hidden",
+                fullscreen.isFullscreen && "bg-black"
+            )}
+        >
+            {/* Native video player */}
+            <div
+                className={cn(
+                    "flex min-w-0 flex-col",
+                    fullscreen.isFullscreen
+                        ? "min-h-0 flex-1"
+                        : "shrink-0 gap-3 p-5 pb-3"
+                )}
+            >
                 <NativeVideoSurface
                     enabled
-                    className="rounded-xl"
+                    className={
+                        fullscreen.isFullscreen
+                            ? "h-full min-h-0 flex-1 aspect-auto rounded-none"
+                            : "aspect-video rounded-xl"
+                    }
                     onReadyChange={setSurfaceReady}
                 />
 
-                {/* Fallback only when the overlay fails */}
                 {overlay.error && (
-                    <>
-                        <PlayerControls
-                            isLive
-                            isCurrentMedia={playback.isCurrentMedia}
-                            isLoading={playback.isLoading}
-                            onReload={playback.retry}
-                        />
-
-                        <p className="text-xs text-destructive">
-                            {overlay.error}
-                        </p>
-                    </>
+                    <PlayerControls
+                        isLive
+                        isCurrentMedia={
+                            playback.isCurrentMedia
+                        }
+                        isLoading={playback.isLoading}
+                        isFullscreen={
+                            fullscreen.isFullscreen
+                        }
+                        onReload={playback.retry}
+                        onFullscreen={() => {
+                            void fullscreen.toggle();
+                        }}
+                    />
                 )}
             </div>
 
-            {/* Scrollable details */}
-            <ScrollArea className="min-h-0 min-w-0 flex-1">
+            {/* Channel details */}
+            <ScrollArea
+                className={cn(
+                    "min-h-0 min-w-0 flex-1",
+                    fullscreen.isFullscreen && "hidden"
+                )}
+            >
                 <div className="flex flex-col gap-5 px-5 pb-5">
-
                     <LivePlaybackStatus
                         connected={playback.connected}
                         surfaceReady={playback.surfaceReady}
@@ -150,6 +234,7 @@ function SelectedChannelPreview({
                             <div className="flex flex-wrap items-center gap-2">
                                 <Badge variant="secondary">
                                     <span className="size-2 rounded-full bg-red-500" />
+
                                     Live TV
                                 </Badge>
 
@@ -204,7 +289,6 @@ function SelectedChannelPreview({
                             </Empty>
                         </div>
                     </section>
-
                 </div>
             </ScrollArea>
         </div>
@@ -218,5 +302,7 @@ export function ChannelPreview({
         return <EmptyChannelPreview />;
     }
 
-    return <SelectedChannelPreview channel={channel} />;
+    return (
+        <SelectedChannelPreview channel={channel} />
+    );
 }

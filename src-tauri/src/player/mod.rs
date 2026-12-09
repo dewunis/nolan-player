@@ -1,6 +1,10 @@
 pub mod commands;
 pub mod engine;
 pub mod events;
+
+#[cfg(target_os = "windows")]
+pub mod fullscreen;
+
 pub mod models;
 pub mod mpv;
 

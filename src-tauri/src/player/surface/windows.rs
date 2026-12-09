@@ -229,4 +229,25 @@ impl NativeVideoSurface {
             .copied()
             .filter(|hwnd| Self::is_valid_window(*hwnd))
     }
+
+    pub fn clear_rounded_corners(&self) -> Result<(), String> {
+        let hwnd = self
+            .handle()
+            .ok_or_else(|| "Surface vidéo introuvable.".to_string())?;
+
+        let mut region_size = self
+            .region_size
+            .lock()
+            .map_err(|_| "Région vidéo indisponible.".to_string())?;
+
+        let result = unsafe { SetWindowRgn(hwnd as HWND, null_mut(), 1) };
+
+        if result == 0 {
+            return Err("Impossible de supprimer les coins arrondis.".into());
+        }
+
+        *region_size = None;
+
+        Ok(())
+    }
 }

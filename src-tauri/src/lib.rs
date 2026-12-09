@@ -54,16 +54,16 @@ pub fn run() {
             credentials::save_credential,
             credentials::get_credential,
             credentials::delete_credential,
-            // Playlists
+            // Playlist management
             playlists::commands::get_playlists,
             playlists::commands::get_playlist,
             playlists::commands::create_playlist,
             playlists::commands::delete_playlist,
             playlists::commands::import_playlists,
-            // IPTV authentication and summary
+            // IPTV authentication
             iptv::commands::validate_iptv_credentials,
             iptv::commands::get_iptv_summary,
-            // IPTV synchronization
+            // Synchronization
             iptv::sync::commands::sync_playlist,
             iptv::sync::commands::get_sync_status,
             // Catalog
@@ -95,6 +95,11 @@ pub fn run() {
             player::pip::commands::player_pip_release,
             #[cfg(target_os = "windows")]
             player::pip::commands::player_pip_is_active,
+            // Fullscreen
+            #[cfg(target_os = "windows")]
+            player::fullscreen::commands::player_set_fullscreen,
+            #[cfg(target_os = "windows")]
+            player::fullscreen::commands::player_is_fullscreen,
             // Application lifecycle
             system::commands::exit_application,
         ])

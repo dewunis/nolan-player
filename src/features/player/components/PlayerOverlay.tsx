@@ -1,12 +1,20 @@
-import { usePlayer } from "../hooks/usePlayer";
+import { useState } from "react";
 
-import {
-    usePictureInPicture,
-} from "../hooks/usePictureInPicture";
+import { usePlayer } from "../hooks/usePlayer";
+import { useFullscreen } from "../hooks/useFullscreen";
+import { usePictureInPicture } from "../hooks/usePictureInPicture";
 
 import {
     overlayService,
 } from "@/infra/player/tauri-overlay.service";
+
+import {
+    fullscreenService,
+} from "@/infra/player/tauri-fullscreen.service";
+
+import {
+    pipService,
+} from "@/infra/player/tauri-pip.service";
 
 import { PlayerControls } from "./PlayerControls";
 
@@ -15,32 +23,83 @@ export function PlayerOverlay() {
 
     const pip = usePictureInPicture();
 
+    const fullscreen = useFullscreen();
+
+    const [transitioning, setTransitioning] =
+        useState(false);
+
+    const [transitionError, setTransitionError] =
+        useState<string | null>(null);
+
     function handleReload() {
-        void overlayService
-            .reload()
-            .catch(console.error);
+        void overlayService.reload().catch(console.error);
     }
 
-    function handlePictureInPicture() {
-        void pip.open();
+    async function handlePictureInPicture() {
+        if (transitioning) {
+            return;
+        }
+
+        setTransitioning(true);
+        setTransitionError(null);
+
+        try {
+            if (await fullscreenService.isFullscreen()) {
+                await fullscreenService.setFullscreen(false);
+            }
+
+            await pipService.open();
+        } catch (error) {
+            setTransitionError(
+                error instanceof Error
+                    ? error.message
+                    : String(error)
+            );
+        } finally {
+            setTransitioning(false);
+        }
+    }
+
+    function handleFullscreen() {
+        if (
+            transitioning ||
+            fullscreen.isPending ||
+            pip.isActive
+        ) {
+            return;
+        }
+
+        void fullscreen.toggle();
     }
 
     return (
         <div
             className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-black/75 px-2 text-white"
-            title={pip.error ?? player.commandError ?? undefined}
+            title={
+                transitionError ??
+                fullscreen.error ??
+                pip.error ??
+                player.commandError ??
+                undefined
+            }
         >
             <PlayerControls
                 variant="overlay"
                 isLive={player.media?.mediaType === "live"}
                 isCurrentMedia={player.media !== null}
+                isFullscreen={fullscreen.isFullscreen}
                 isLoading={
                     player.isLoading ||
                     !player.connected ||
-                    pip.isPending
+                    pip.isPending ||
+                    fullscreen.isPending ||
+                    transitioning
                 }
                 onReload={handleReload}
-                onPictureInPicture={handlePictureInPicture}
+                onPictureInPicture={() => {
+                    void handlePictureInPicture();
+                }}
+                onFullscreen={handleFullscreen}
             />
         </div>
     );

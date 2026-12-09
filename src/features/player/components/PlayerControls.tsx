@@ -6,6 +6,8 @@ import {
     RefreshCw,
     Square,
     PictureInPicture2,
+    Maximize,
+    Minimize,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -21,22 +23,33 @@ interface PlayerControlsProps {
     isLive?: boolean;
     isCurrentMedia?: boolean;
     isLoading?: boolean;
+
     variant?: "default" | "overlay";
+
+    isFullscreen?: boolean;
+
     onReload: () => void;
     onPictureInPicture?: () => void;
+    onFullscreen?: () => void;
 }
 
 export function PlayerControls({
     isLive = false,
     isCurrentMedia = true,
     isLoading = false,
+
     variant = "default",
+
+    isFullscreen = false,
+
     onReload,
     onPictureInPicture,
+    onFullscreen,
 }: PlayerControlsProps) {
     const player = usePlayer();
 
-    const [isExecuting, setIsExecuting] = useState(false);
+    const [isExecuting, setIsExecuting] =
+        useState(false);
 
     const isOverlay = variant === "overlay";
 
@@ -65,7 +78,9 @@ export function PlayerControls({
     async function execute(
         operation: () => Promise<void>
     ) {
-        if (isExecuting) return;
+        if (isExecuting) {
+            return;
+        }
 
         setIsExecuting(true);
 
@@ -150,6 +165,7 @@ export function PlayerControls({
                         className="gap-1.5 bg-white/10 text-white"
                     >
                         <span className="size-2 rounded-full bg-red-500" />
+
                         LIVE
                     </Badge>
                 )}
@@ -160,6 +176,26 @@ export function PlayerControls({
                         label="Mini-lecteur"
                         disabled={!canControl}
                         onClick={onPictureInPicture}
+                    />
+                )}
+
+                {onFullscreen && (
+                    <PlayerControlButton
+                        icon={
+                            isFullscreen
+                                ? Minimize
+                                : Maximize
+                        }
+                        label={
+                            isFullscreen
+                                ? "Quitter le plein écran"
+                                : "Plein écran"
+                        }
+                        disabled={
+                            !isFullscreen &&
+                            !canControl
+                        }
+                        onClick={onFullscreen}
                     />
                 )}
             </div>

@@ -29,15 +29,18 @@ pub async fn player_surface_update(
             let result = (|| -> Result<(), String> {
                 let pip = target.state::<PipState>();
 
-                pip.remember_bounds(EmbeddedBounds {
-                    x: bounds.x,
-                    y: bounds.y,
-                    width: bounds.width,
-                    height: bounds.height,
-                })?;
+                let fullscreen = target.is_fullscreen().map_err(|error| error.to_string())?;
 
-                // Keep the last embedded bounds, but do not move
-                // the video while Picture-in-Picture is active.
+                // Keep embedded bounds separate from fullscreen.
+                if !fullscreen {
+                    pip.remember_bounds(EmbeddedBounds {
+                        x: bounds.x,
+                        y: bounds.y,
+                        width: bounds.width,
+                        height: bounds.height,
+                    })?;
+                }
+
                 if pip.is_active() {
                     return Ok(());
                 }
@@ -47,6 +50,10 @@ pub async fn player_surface_update(
                 let surface = target.state::<NativeVideoSurface>();
 
                 surface.update_bounds(parent, bounds)?;
+
+                if fullscreen {
+                    surface.clear_rounded_corners()?;
+                }
 
                 let hwnd = surface
                     .handle()
