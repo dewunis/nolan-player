@@ -16,6 +16,7 @@ struct VisibilityState {
     last_cursor: Option<(i32, i32)>,
     last_activity: Instant,
     was_inside_video: bool,
+    menu_open: bool,
 }
 
 impl Default for VisibilityState {
@@ -24,6 +25,7 @@ impl Default for VisibilityState {
             last_cursor: None,
             last_activity: Instant::now(),
             was_inside_video: false,
+            menu_open: false,
         }
     }
 }
@@ -36,6 +38,19 @@ pub struct OverlayVisibility {
 impl OverlayVisibility {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub(super) fn set_menu_open(&self, open: bool) {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+
+        state.menu_open = open;
+        state.last_activity = Instant::now();
+    }
+
+    pub(super) fn is_menu_open(&self) -> bool {
+        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+
+        state.menu_open
     }
 
     pub(super) fn should_show(
@@ -72,6 +87,12 @@ impl OverlayVisibility {
 
         state.last_cursor = Some(position);
         state.was_inside_video = inside_video;
+
+        if state.menu_open {
+            state.last_activity = now;
+
+            return true;
+        }
 
         if force_visible {
             state.last_activity = now;
@@ -188,5 +209,69 @@ mod tests {
             false,
             now + Duration::from_millis(100),
         ));
+    }
+
+    #[test]
+    fn keep_controls_visible_when_menu_is_open() {
+        let visibility = OverlayVisibility::new();
+
+        visibility.set_menu_open(true);
+
+        let now = Instant::now();
+
+        visibility.should_show_at(cursor(100, 100), true, false, false, now);
+
+        assert!(visibility.should_show_at(
+            cursor(100, 100),
+            true,
+            false,
+            false,
+            now + Duration::from_secs(30),
+        ));
+    }
+
+    #[test]
+    fn keep_menu_visible_when_cursor_leaves_video() {
+        let visibility = OverlayVisibility::new();
+
+        visibility.set_menu_open(true);
+
+        assert!(visibility.should_show_at(cursor(500, 500), false, false, false, Instant::now(),));
+    }
+
+    #[test]
+    fn resume_auto_hide_after_menu_closes() {
+        let visibility = OverlayVisibility::new();
+
+        visibility.set_menu_open(true);
+
+        visibility.should_show_at(cursor(100, 100), true, false, false, Instant::now());
+
+        visibility.set_menu_open(false);
+
+        let now = Instant::now();
+
+        assert!(visibility.should_show_at(cursor(100, 100), true, false, false, now,));
+
+        assert!(!visibility.should_show_at(
+            cursor(100, 100),
+            true,
+            false,
+            false,
+            now + Duration::from_secs(4),
+        ));
+    }
+
+    #[test]
+    fn reset_closes_menu() {
+        let visibility = OverlayVisibility::new();
+
+        visibility.set_menu_open(true);
+
+        assert!(visibility.is_menu_open());
+
+        visibility.reset();
+
+        assert!(!visibility.is_menu_open());
     }
 }

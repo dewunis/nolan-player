@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Nolan Player",
         "width": 1280,
         "height": 700,

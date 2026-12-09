@@ -17,6 +17,10 @@ export interface PlayerRepository {
 
   setMute(muted: boolean): Promise<void>;
 
+  selectAudioTrack(trackId: number): Promise<void>;
+
+  selectSubtitleTrack(trackId: number | null): Promise<void>;
+
   getSnapshot(): Promise<PlaybackSnapshot>;
 
   subscribe(listener: PlaybackSnapshotListener): Promise<Unsubscribe>;

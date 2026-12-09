@@ -71,6 +71,26 @@ pub async fn player_set_mute(engine: State<'_, PlaybackEngine>, muted: bool) -> 
 }
 
 #[tauri::command]
+pub async fn player_select_audio_track(
+    engine: State<'_, PlaybackEngine>,
+    track_id: i64,
+) -> Result<(), String> {
+    let engine = engine.inner().clone();
+
+    run_blocking(move || engine.select_audio_track(track_id)).await
+}
+
+#[tauri::command]
+pub async fn player_select_subtitle_track(
+    engine: State<'_, PlaybackEngine>,
+    track_id: Option<i64>,
+) -> Result<(), String> {
+    let engine = engine.inner().clone();
+
+    run_blocking(move || engine.select_subtitle_track(track_id)).await
+}
+
+#[tauri::command]
 pub fn player_get_snapshot(engine: State<'_, PlaybackEngine>) -> Result<PlaybackSnapshot, String> {
     Ok(engine.snapshot())
 }

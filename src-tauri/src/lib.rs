@@ -76,6 +76,10 @@ pub fn run() {
             player::commands::player_stop,
             player::commands::player_set_volume,
             player::commands::player_set_mute,
+            player::commands::player_select_audio_track,
+            player::commands::player_select_subtitle_track,
+            player::overlay::commands::player_overlay_sync,
+            player::overlay::commands::player_overlay_set_menu_open,
             player::commands::player_get_snapshot,
             player::commands::player_shutdown,
             // Native video surface

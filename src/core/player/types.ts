@@ -13,6 +13,8 @@ export type PlaybackStatus =
   | "ended"
   | "error";
 
+export type TrackType = "audio" | "subtitle";
+
 export interface PlaybackRequest {
   playlistId: string;
   mediaId: number;
@@ -30,6 +32,23 @@ export interface PlaybackMedia {
 export interface PlaybackError {
   code: number | null;
   message: string;
+}
+
+export interface MediaTrack {
+  id: number;
+  trackType: TrackType;
+  title: string | null;
+  language: string | null;
+  codec: string | null;
+  selected: boolean;
+  isDefault: boolean;
+  forced: boolean;
+  external: boolean;
+}
+
+export interface MediaTracks {
+  audio: MediaTrack[];
+  subtitles: MediaTrack[];
 }
 
 export interface PlaybackSnapshot {
@@ -54,6 +73,8 @@ export interface PlaybackSnapshot {
   seekable: boolean | null;
 
   speed: number | null;
+
+  tracks: MediaTracks;
 
   error: PlaybackError | null;
 

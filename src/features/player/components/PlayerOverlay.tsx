@@ -4,17 +4,11 @@ import { usePlayer } from "../hooks/usePlayer";
 import { useFullscreen } from "../hooks/useFullscreen";
 import { usePictureInPicture } from "../hooks/usePictureInPicture";
 
-import {
-    overlayService,
-} from "@/infra/player/tauri-overlay.service";
+import { overlayService } from "@/infra/player/tauri-overlay.service";
 
-import {
-    fullscreenService,
-} from "@/infra/player/tauri-fullscreen.service";
+import { fullscreenService } from "@/infra/player/tauri-fullscreen.service";
 
-import {
-    pipService,
-} from "@/infra/player/tauri-pip.service";
+import { pipService } from "@/infra/player/tauri-pip.service";
 
 import { PlayerControls } from "./PlayerControls";
 
@@ -53,7 +47,7 @@ export function PlayerOverlay() {
             setTransitionError(
                 error instanceof Error
                     ? error.message
-                    : String(error)
+                    : String(error),
             );
         } finally {
             setTransitioning(false);
@@ -73,34 +67,42 @@ export function PlayerOverlay() {
     }
 
     return (
-        <div
-            className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-black/75 px-2 text-white"
-            title={
-                transitionError ??
-                fullscreen.error ??
-                pip.error ??
-                player.commandError ??
-                undefined
-            }
-        >
-            <PlayerControls
-                variant="overlay"
-                isLive={player.media?.mediaType === "live"}
-                isCurrentMedia={player.media !== null}
-                isFullscreen={fullscreen.isFullscreen}
-                isLoading={
-                    player.isLoading ||
-                    !player.connected ||
-                    pip.isPending ||
-                    fullscreen.isPending ||
-                    transitioning
+        <div className="flex h-full w-full flex-col justify-end bg-transparent">
+            <div
+                className="flex h-[58px] max-h-full w-full shrink-0 items-center justify-center rounded-xl bg-black/75 px-2 text-white"
+                title={
+                    transitionError ??
+                    fullscreen.error ??
+                    pip.error ??
+                    player.commandError ??
+                    undefined
                 }
-                onReload={handleReload}
-                onPictureInPicture={() => {
-                    void handlePictureInPicture();
-                }}
-                onFullscreen={handleFullscreen}
-            />
+            >
+                <PlayerControls
+                    variant="overlay"
+                    isLive={
+                        player.media?.mediaType === "live"
+                    }
+                    isCurrentMedia={
+                        player.media !== null
+                    }
+                    isFullscreen={
+                        fullscreen.isFullscreen
+                    }
+                    isLoading={
+                        player.isLoading ||
+                        !player.connected ||
+                        pip.isPending ||
+                        fullscreen.isPending ||
+                        transitioning
+                    }
+                    onReload={handleReload}
+                    onPictureInPicture={() => {
+                        void handlePictureInPicture();
+                    }}
+                    onFullscreen={handleFullscreen}
+                />
+            </div>
         </div>
     );
 }

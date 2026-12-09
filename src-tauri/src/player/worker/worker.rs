@@ -124,6 +124,7 @@ impl PlayerWorker {
             .is_err()
         {
             shutdown.store(true, Ordering::Release);
+
             return;
         }
 
@@ -203,6 +204,7 @@ impl PlayerWorker {
         match command {
             PlayerCommand::Load { url } => {
                 context.command(&["set", "pause", "no"])?;
+
                 context.load_file(url.as_str())
             }
 
@@ -222,6 +224,12 @@ impl PlayerWorker {
                 let value = if muted { "yes" } else { "no" };
 
                 context.command(&["set", "mute", value])
+            }
+
+            PlayerCommand::SelectAudioTrack { track_id } => context.select_audio_track(track_id),
+
+            PlayerCommand::SelectSubtitleTrack { track_id } => {
+                context.select_subtitle_track(track_id)
             }
         }
     }
@@ -296,7 +304,7 @@ mod tests {
     #[test]
     #[ignore = "Requires native libmpv"]
     fn worker_lifecycle() {
-        let (mut worker, _) = start_worker();
+        let (mut worker, _events) = start_worker();
 
         assert!(worker.is_running());
 
@@ -326,8 +334,14 @@ mod tests {
                 events.recv_timeout(Duration::from_millis(100))
             {
                 match command.as_str() {
-                    "setVolume" => volume_applied = true,
-                    "setMute" => mute_applied = true,
+                    "setVolume" => {
+                        volume_applied = true;
+                    }
+
+                    "setMute" => {
+                        mute_applied = true;
+                    }
+
                     _ => {}
                 }
             }
@@ -370,9 +384,10 @@ mod tests {
                     }
 
                     MpvEvent::EndFile { reason, .. } => {
-                        assert_eq!(reason, MpvEndReason::Eof);
+                        assert_eq!(reason, MpvEndReason::Eof,);
 
                         ended = true;
+
                         break;
                     }
 
@@ -439,5 +454,135 @@ mod tests {
 
         assert!(volume_observed);
         assert!(mute_observed);
+    }
+
+    #[test]
+    #[ignore = "Requires libmpv and internet access"]
+    fn worker_observes_media_tracks() {
+        let (mut worker, events) = start_worker();
+
+        let url = Url::parse("https://www.w3schools.com/html/mov_bbb.mp4").unwrap();
+
+        worker.send(PlayerCommand::Load { url }).unwrap();
+
+        let deadline = Instant::now() + Duration::from_secs(30);
+
+        let mut tracks_observed = false;
+
+        while Instant::now() < deadline {
+            match events.recv_timeout(Duration::from_millis(100)) {
+                Ok(PlayerWorkerEvent::Mpv {
+                    event:
+                        MpvEvent::PropertyChange {
+                            property: MpvProperty::TrackList,
+                            value: MpvPropertyValue::Tracks(tracks),
+                        },
+                }) => {
+                    if !tracks.audio.is_empty() {
+                        tracks_observed = true;
+
+                        println!(
+                            "Tracks: {}",
+                            serde_json::to_string_pretty(&tracks,).unwrap(),
+                        );
+
+                        break;
+                    }
+                }
+
+                Ok(PlayerWorkerEvent::FatalError { message }) => {
+                    panic!("{message}");
+                }
+
+                Ok(PlayerWorkerEvent::Mpv {
+                    event:
+                        MpvEvent::EndFile {
+                            reason: MpvEndReason::Error,
+                            error_message,
+                            ..
+                        },
+                }) => {
+                    panic!("Playback failed: {:?}", error_message,);
+                }
+
+                _ => {}
+            }
+        }
+
+        worker.shutdown().unwrap();
+
+        assert!(tracks_observed);
+    }
+
+    #[test]
+    #[ignore = "Requires libmpv and internet access"]
+    fn worker_selects_audio_track() {
+        let (mut worker, events) = start_worker();
+
+        let url = Url::parse("https://www.w3schools.com/html/mov_bbb.mp4").unwrap();
+
+        worker.send(PlayerCommand::Load { url }).unwrap();
+
+        let deadline = Instant::now() + Duration::from_secs(30);
+
+        let mut track_id = None;
+
+        while Instant::now() < deadline {
+            match events.recv_timeout(Duration::from_millis(100)) {
+                Ok(PlayerWorkerEvent::Mpv {
+                    event:
+                        MpvEvent::PropertyChange {
+                            property: MpvProperty::TrackList,
+                            value: MpvPropertyValue::Tracks(tracks),
+                        },
+                }) => {
+                    if let Some(track) = tracks.audio.first() {
+                        track_id = Some(track.id);
+
+                        break;
+                    }
+                }
+
+                Ok(PlayerWorkerEvent::FatalError { message }) => {
+                    panic!("{message}");
+                }
+
+                _ => {}
+            }
+        }
+
+        let track_id = track_id.expect("No audio track detected");
+
+        worker
+            .send(PlayerCommand::SelectAudioTrack { track_id })
+            .unwrap();
+
+        let deadline = Instant::now() + Duration::from_secs(10);
+
+        let mut selected = false;
+
+        while Instant::now() < deadline {
+            match events.recv_timeout(Duration::from_millis(100)) {
+                Ok(PlayerWorkerEvent::CommandSucceeded { command })
+                    if command == "selectAudioTrack" =>
+                {
+                    selected = true;
+
+                    break;
+                }
+
+                Ok(PlayerWorkerEvent::CommandFailed { command, message })
+                    if command == "selectAudioTrack" =>
+                {
+                    panic!("{message}");
+                }
+
+                _ => {}
+            }
+        }
+
+        worker.shutdown().unwrap();
+
+        assert!(selected);
     }
 }

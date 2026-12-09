@@ -1,5 +1,5 @@
 use crate::player::{
-    mpv::{MpvEndReason, MpvEvent, MpvProperty, MpvPropertyValue},
+    mpv::{MediaTracks, MpvEndReason, MpvEvent, MpvProperty, MpvPropertyValue},
     worker::PlayerWorkerEvent,
 };
 
@@ -125,9 +125,6 @@ impl PlaybackStateMachine {
                 );
             }
 
-            // Native interactions are handled independently
-            // by the PlaybackEngine interaction channel.
-            // They must not modify the playback snapshot.
             MpvEvent::Interaction { .. } => {
                 return false;
             }
@@ -151,6 +148,8 @@ impl PlaybackStateMachine {
         self.snapshot.paused = false;
         self.snapshot.buffering = false;
         self.snapshot.seekable = None;
+
+        self.snapshot.tracks = MediaTracks::default();
 
         match reason {
             MpvEndReason::Eof => {
@@ -230,6 +229,16 @@ impl PlaybackStateMachine {
             }
 
             (MpvProperty::Speed, MpvPropertyValue::Unavailable) => self.update_speed(None),
+
+            (MpvProperty::TrackList, MpvPropertyValue::Tracks(tracks)) => {
+                if !self.snapshot.status.is_active() {
+                    return false;
+                }
+
+                self.update_tracks(tracks.clone())
+            }
+
+            (MpvProperty::TrackList, MpvPropertyValue::Unavailable) => self.clear_tracks(),
 
             (MpvProperty::PausedForCache, MpvPropertyValue::Unavailable) => {
                 self.update_buffering(false)
@@ -375,6 +384,22 @@ impl PlaybackStateMachine {
         true
     }
 
+    pub fn update_tracks(&mut self, tracks: MediaTracks) -> bool {
+        if self.snapshot.tracks == tracks {
+            return false;
+        }
+
+        self.snapshot.tracks = tracks;
+
+        self.touch();
+
+        true
+    }
+
+    pub fn clear_tracks(&mut self) -> bool {
+        self.update_tracks(MediaTracks::default())
+    }
+
     fn update_playback_status_if_started(&mut self) {
         if matches!(
             self.snapshot.status,
@@ -398,6 +423,8 @@ impl PlaybackStateMachine {
         self.snapshot.position = None;
         self.snapshot.duration = None;
         self.snapshot.seekable = None;
+
+        self.snapshot.tracks = MediaTracks::default();
     }
 
     fn set_error(&mut self, code: Option<i32>, message: String) {
@@ -440,7 +467,10 @@ impl PlaybackStateMachine {
 mod tests {
     use super::*;
 
-    use crate::player::{models::PlaybackMediaType, mpv::interactions::PlayerInteraction};
+    use crate::player::{
+        models::PlaybackMediaType,
+        mpv::{MediaTrack, TrackType, interactions::PlayerInteraction},
+    };
 
     fn media() -> PlaybackMedia {
         PlaybackMedia {
@@ -468,6 +498,28 @@ mod tests {
         machine.handle_mpv_event(&MpvEvent::PlaybackRestart);
 
         machine
+    }
+
+    fn track(id: i64, track_type: TrackType, selected: bool) -> MediaTrack {
+        MediaTrack {
+            id,
+            track_type,
+            title: None,
+            language: None,
+            codec: None,
+            selected,
+            is_default: false,
+            forced: false,
+            external: false,
+        }
+    }
+
+    fn sample_tracks() -> MediaTracks {
+        MediaTracks::from_tracks(vec![
+            track(1, TrackType::Audio, true),
+            track(2, TrackType::Audio, false),
+            track(1, TrackType::Subtitle, false),
+        ])
     }
 
     #[test]
@@ -558,7 +610,6 @@ mod tests {
         let mut machine = playing_machine();
 
         machine.update_buffering(true);
-
         machine.update_paused(true);
 
         assert_eq!(machine.snapshot().status, PlaybackStatus::Paused,);
@@ -633,7 +684,6 @@ mod tests {
         assert_eq!(machine.snapshot().status, PlaybackStatus::Error,);
 
         assert!(!machine.snapshot().initialized);
-
         assert!(machine.snapshot().error.is_some());
     }
 
@@ -671,7 +721,6 @@ mod tests {
         assert_eq!(machine.snapshot().speed, Some(1.5),);
 
         assert!(machine.snapshot().initialized);
-
         assert!(machine.snapshot().media.is_none());
     }
 
@@ -707,11 +756,8 @@ mod tests {
         machine.update_speed(Some(-1.0));
 
         assert!(machine.snapshot().volume.is_none());
-
         assert!(machine.snapshot().duration.is_none());
-
         assert!(machine.snapshot().position.is_none());
-
         assert!(machine.snapshot().speed.is_none());
     }
 
@@ -845,14 +891,201 @@ mod tests {
             assert_eq!(machine.snapshot().position, Some(120.0),);
 
             assert!(!machine.snapshot().paused);
-
             assert!(!machine.snapshot().buffering);
-
             assert!(machine.snapshot().initialized);
-
             assert!(machine.snapshot().error.is_none());
 
             assert_eq!(machine.snapshot().media.as_ref().unwrap().media_id, 1250,);
         }
+    }
+
+    #[test]
+    fn observed_tracks_update_snapshot() {
+        let mut machine = playing_machine();
+
+        let tracks = sample_tracks();
+
+        let changed = machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::TrackList,
+            value: MpvPropertyValue::Tracks(tracks.clone()),
+        });
+
+        assert!(changed);
+
+        assert_eq!(machine.snapshot().tracks, tracks,);
+    }
+
+    #[test]
+    fn identical_tracks_do_not_change_revision() {
+        let mut machine = playing_machine();
+
+        let tracks = sample_tracks();
+
+        machine.update_tracks(tracks.clone());
+
+        let revision = machine.snapshot().revision;
+
+        let changed = machine.update_tracks(tracks);
+
+        assert!(!changed);
+
+        assert_eq!(machine.snapshot().revision, revision,);
+    }
+
+    #[test]
+    fn audio_selection_updates_snapshot() {
+        let mut machine = playing_machine();
+
+        machine.update_tracks(sample_tracks());
+
+        let mut tracks = sample_tracks();
+
+        tracks.audio[0].selected = false;
+        tracks.audio[1].selected = true;
+
+        let revision = machine.snapshot().revision;
+
+        let changed = machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::TrackList,
+            value: MpvPropertyValue::Tracks(tracks),
+        });
+
+        assert!(changed);
+
+        assert_eq!(machine.snapshot().tracks.selected_audio(), Some(2),);
+
+        assert!(machine.snapshot().revision > revision);
+
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Playing,);
+    }
+
+    #[test]
+    fn subtitle_selection_updates_snapshot() {
+        let mut machine = playing_machine();
+
+        machine.update_tracks(sample_tracks());
+
+        let mut tracks = sample_tracks();
+
+        tracks.subtitles[0].selected = true;
+
+        machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::TrackList,
+            value: MpvPropertyValue::Tracks(tracks),
+        });
+
+        assert_eq!(machine.snapshot().tracks.selected_subtitle(), Some(1),);
+    }
+
+    #[test]
+    fn disabled_subtitles_update_snapshot() {
+        let mut machine = playing_machine();
+
+        let mut tracks = sample_tracks();
+
+        tracks.subtitles[0].selected = true;
+
+        machine.update_tracks(tracks);
+
+        machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::TrackList,
+            value: MpvPropertyValue::Tracks(sample_tracks()),
+        });
+
+        assert_eq!(machine.snapshot().tracks.selected_subtitle(), None,);
+
+        assert_eq!(machine.snapshot().tracks.subtitles.len(), 1,);
+    }
+
+    #[test]
+    fn new_media_clears_previous_tracks() {
+        let mut machine = playing_machine();
+
+        machine.update_tracks(sample_tracks());
+
+        machine.begin_loading(PlaybackMedia {
+            playlist_id: "playlist-1".into(),
+            media_id: 2000,
+            media_type: PlaybackMediaType::Live,
+            title: "Another TV".into(),
+        });
+
+        assert!(machine.snapshot().tracks.is_empty());
+    }
+
+    #[test]
+    fn unavailable_tracks_clear_snapshot() {
+        let mut machine = playing_machine();
+
+        machine.update_tracks(sample_tracks());
+
+        let changed = machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::TrackList,
+            value: MpvPropertyValue::Unavailable,
+        });
+
+        assert!(changed);
+
+        assert!(machine.snapshot().tracks.is_empty());
+    }
+
+    #[test]
+    fn worker_shutdown_clears_tracks() {
+        let mut machine = playing_machine();
+
+        machine.update_tracks(sample_tracks());
+
+        machine.handle_worker_event(&PlayerWorkerEvent::Stopped);
+
+        assert!(machine.snapshot().tracks.is_empty());
+    }
+
+    #[test]
+    fn playback_error_clears_tracks() {
+        let mut machine = playing_machine();
+
+        machine.update_tracks(sample_tracks());
+
+        machine.handle_worker_event(&PlayerWorkerEvent::FatalError {
+            message: "Playback failed".into(),
+        });
+
+        assert!(machine.snapshot().tracks.is_empty());
+    }
+
+    #[test]
+    fn stopped_playback_ignores_track_updates() {
+        let mut machine = playing_machine();
+
+        machine.handle_mpv_event(&MpvEvent::EndFile {
+            reason: MpvEndReason::Stop,
+            error_code: None,
+            error_message: None,
+            playlist_entry_id: 1,
+        });
+
+        let revision = machine.snapshot().revision;
+
+        let changed = machine.handle_mpv_event(&MpvEvent::PropertyChange {
+            property: MpvProperty::TrackList,
+            value: MpvPropertyValue::Tracks(sample_tracks()),
+        });
+
+        assert!(!changed);
+
+        assert!(machine.snapshot().tracks.is_empty());
+
+        assert_eq!(machine.snapshot().revision, revision,);
+    }
+
+    #[test]
+    fn reset_clears_tracks() {
+        let mut machine = playing_machine();
+
+        machine.update_tracks(sample_tracks());
+
+        machine.reset();
+
+        assert!(machine.snapshot().tracks.is_empty());
     }
 }

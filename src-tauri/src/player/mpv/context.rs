@@ -8,10 +8,12 @@ use std::{
 
 use super::{
     bindings::*,
+    client_message::decode_interaction,
     error::MpvError,
     events::{MpvEndReason, MpvEvent},
     library::MpvLibrary,
     properties::{MpvProperty, MpvPropertyValue},
+    track_decoder::decode_tracks,
 };
 
 pub struct MpvContext {
@@ -50,10 +52,13 @@ impl MpvContext {
             context.set_option("osc", "no")?;
 
             context.set_option("input-default-bindings", "no")?;
+
             context.set_option("input-vo-keyboard", "yes")?;
+
             context.set_option("input-cursor", "yes")?;
 
             context.set_option("cursor-autohide", "no")?;
+
             context.set_option("volume-max", "100")?;
         }
 
@@ -179,15 +184,13 @@ impl MpvContext {
 
             MPV_EVENT_QUEUE_OVERFLOW => MpvEvent::QueueOverflow,
 
-            MPV_EVENT_CLIENT_MESSAGE => {
-                match unsafe { super::client_message::decode_interaction(event.data) } {
-                    Some(action) => MpvEvent::Interaction { action },
+            MPV_EVENT_CLIENT_MESSAGE => match unsafe { decode_interaction(event.data) } {
+                Some(action) => MpvEvent::Interaction { action },
 
-                    None => MpvEvent::Unknown {
-                        event_id: MPV_EVENT_CLIENT_MESSAGE,
-                    },
-                }
-            }
+                None => MpvEvent::Unknown {
+                    event_id: MPV_EVENT_CLIENT_MESSAGE,
+                },
+            },
 
             event_id => MpvEvent::Unknown { event_id },
         }
@@ -271,6 +274,16 @@ impl MpvContext {
                     }
                 }
 
+                MPV_FORMAT_NODE => match property {
+                    MpvProperty::TrackList => match unsafe { decode_tracks(data.data) } {
+                        Some(tracks) => MpvPropertyValue::Tracks(tracks),
+
+                        None => MpvPropertyValue::Unavailable,
+                    },
+
+                    _ => MpvPropertyValue::Unavailable,
+                },
+
                 _ => MpvPropertyValue::Unavailable,
             }
         };
@@ -337,7 +350,7 @@ mod tests {
             let event = context.wait_event(Duration::from_millis(100));
 
             if let MpvEvent::Interaction { action } = event {
-                assert_eq!(action, PlayerInteraction::ToggleFullscreen);
+                assert_eq!(action, PlayerInteraction::ToggleFullscreen,);
 
                 return;
             }
@@ -376,9 +389,10 @@ mod tests {
                 }
 
                 MpvEvent::EndFile { reason, .. } => {
-                    assert_eq!(reason, MpvEndReason::Eof);
+                    assert_eq!(reason, MpvEndReason::Eof,);
 
                     ended = true;
+
                     break;
                 }
 
@@ -415,11 +429,60 @@ mod tests {
                     assert!(error_code.is_some());
 
                     received_error = true;
+
                     break;
                 }
             }
         }
 
         assert!(received_error);
+    }
+
+    #[test]
+    #[ignore = "Requires libmpv and internet access"]
+    fn observe_native_track_list() {
+        let mut context = MpvContext::new(&library_path()).unwrap();
+
+        context.observe_property(MpvProperty::TrackList).unwrap();
+
+        context
+            .load_file("https://www.w3schools.com/html/mov_bbb.mp4")
+            .unwrap();
+
+        let deadline = Instant::now() + Duration::from_secs(30);
+
+        while Instant::now() < deadline {
+            let event = context.wait_event(Duration::from_millis(100));
+
+            match event {
+                MpvEvent::PropertyChange {
+                    property: MpvProperty::TrackList,
+                    value: MpvPropertyValue::Tracks(tracks),
+                } => {
+                    if !tracks.audio.is_empty() {
+                        println!(
+                            "Detected tracks:\n{}",
+                            serde_json::to_string_pretty(&tracks).unwrap(),
+                        );
+
+                        context.stop().unwrap();
+
+                        return;
+                    }
+                }
+
+                MpvEvent::EndFile {
+                    reason: MpvEndReason::Error,
+                    error_message,
+                    ..
+                } => {
+                    panic!("Playback failed: {:?}", error_message,);
+                }
+
+                _ => {}
+            }
+        }
+
+        panic!("No audio tracks were detected");
     }
 }

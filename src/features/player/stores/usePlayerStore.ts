@@ -18,17 +18,34 @@ interface PlayerStore {
 
 const initialSnapshot: PlaybackSnapshot = {
   initialized: false,
+
   status: "idle",
+
   media: null,
+
   paused: false,
+
   buffering: false,
+
   volume: null,
+
   muted: null,
+
   position: null,
+
   duration: null,
+
   seekable: null,
+
   speed: null,
+
+  tracks: {
+    audio: [],
+    subtitles: [],
+  },
+
   error: null,
+
   revision: 0,
 };
 

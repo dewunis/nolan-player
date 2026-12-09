@@ -2,7 +2,10 @@ use std::ffi::c_int;
 
 use serde::Serialize;
 
-use super::bindings::{MPV_FORMAT_DOUBLE, MPV_FORMAT_FLAG};
+use super::{
+    bindings::{MPV_FORMAT_DOUBLE, MPV_FORMAT_FLAG, MPV_FORMAT_NODE},
+    tracks::MediaTracks,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[repr(u64)]
@@ -16,10 +19,11 @@ pub enum MpvProperty {
     Duration = 6,
     Seekable = 7,
     Speed = 8,
+    TrackList = 9,
 }
 
 impl MpvProperty {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Pause,
         Self::PausedForCache,
         Self::Volume,
@@ -28,6 +32,7 @@ impl MpvProperty {
         Self::Duration,
         Self::Seekable,
         Self::Speed,
+        Self::TrackList,
     ];
 
     pub fn id(self) -> u64 {
@@ -44,6 +49,7 @@ impl MpvProperty {
             Self::Duration => "duration",
             Self::Seekable => "seekable",
             Self::Speed => "speed",
+            Self::TrackList => "track-list",
         }
     }
 
@@ -52,6 +58,8 @@ impl MpvProperty {
             Self::Pause | Self::PausedForCache | Self::Mute | Self::Seekable => MPV_FORMAT_FLAG,
 
             Self::Volume | Self::TimePos | Self::Duration | Self::Speed => MPV_FORMAT_DOUBLE,
+
+            Self::TrackList => MPV_FORMAT_NODE,
         }
     }
 
@@ -65,6 +73,8 @@ impl MpvProperty {
             6 => Some(Self::Duration),
             7 => Some(Self::Seekable),
             8 => Some(Self::Speed),
+            9 => Some(Self::TrackList),
+
             _ => None,
         }
     }
@@ -75,5 +85,33 @@ impl MpvProperty {
 pub enum MpvPropertyValue {
     Flag(bool),
     Double(f64),
+    Tracks(MediaTracks),
     Unavailable,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn track_list_uses_node_format() {
+        assert_eq!(MpvProperty::TrackList.format(), MPV_FORMAT_NODE,);
+    }
+
+    #[test]
+    fn track_list_has_correct_name() {
+        assert_eq!(MpvProperty::TrackList.name(), "track-list",);
+    }
+
+    #[test]
+    fn property_ids_are_consistent() {
+        for property in MpvProperty::ALL {
+            assert_eq!(MpvProperty::from_id(property.id()), Some(property),);
+        }
+    }
+
+    #[test]
+    fn unknown_property_id_returns_none() {
+        assert_eq!(MpvProperty::from_id(999), None,);
+    }
 }

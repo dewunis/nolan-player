@@ -18,6 +18,7 @@ import { usePlayer } from "../hooks/usePlayer";
 
 import { PlayerControlButton } from "./PlayerControlButton";
 import { VolumeControl } from "./VolumeControl";
+import { PlayerSettings } from "./PlayerSettings";
 
 interface PlayerControlsProps {
     isLive?: boolean;
@@ -48,8 +49,7 @@ export function PlayerControls({
 }: PlayerControlsProps) {
     const player = usePlayer();
 
-    const [isExecuting, setIsExecuting] =
-        useState(false);
+    const [isExecuting, setIsExecuting] = useState(false);
 
     const isOverlay = variant === "overlay";
 
@@ -76,7 +76,7 @@ export function PlayerControls({
         needsReload;
 
     async function execute(
-        operation: () => Promise<void>
+        operation: () => Promise<void>,
     ) {
         if (isExecuting) {
             return;
@@ -96,6 +96,7 @@ export function PlayerControls({
     function handlePlayback() {
         if (needsReload) {
             onReload();
+
             return;
         }
 
@@ -108,7 +109,7 @@ export function PlayerControls({
                 "flex h-full w-full min-w-0 items-center justify-between gap-2 px-2",
                 isOverlay
                     ? "bg-transparent text-white"
-                    : "rounded-xl border bg-card"
+                    : "rounded-xl border bg-card",
             )}
         >
             {/* Playback controls */}
@@ -169,6 +170,11 @@ export function PlayerControls({
                         LIVE
                     </Badge>
                 )}
+
+                <PlayerSettings
+                    variant={variant}
+                    disabled={!canControl}
+                />
 
                 {onPictureInPicture && (
                     <PlayerControlButton

@@ -32,7 +32,9 @@ class TauriPlayerRepository implements PlayerRepository {
   }
 
   load(request: PlaybackRequest): Promise<void> {
-    return this.execute<void>("player_load", { request });
+    return this.execute<void>("player_load", {
+      request,
+    });
   }
 
   play(): Promise<void> {
@@ -60,7 +62,29 @@ class TauriPlayerRepository implements PlayerRepository {
   }
 
   setMute(muted: boolean): Promise<void> {
-    return this.execute<void>("player_set_mute", { muted });
+    return this.execute<void>("player_set_mute", {
+      muted,
+    });
+  }
+
+  selectAudioTrack(trackId: number): Promise<void> {
+    if (!Number.isSafeInteger(trackId) || trackId <= 0) {
+      return Promise.reject(new Error("Identifiant de piste audio invalide."));
+    }
+
+    return this.execute<void>("player_select_audio_track", {
+      trackId,
+    });
+  }
+
+  selectSubtitleTrack(trackId: number | null): Promise<void> {
+    if (trackId !== null && (!Number.isSafeInteger(trackId) || trackId <= 0)) {
+      return Promise.reject(new Error("Identifiant de sous-titre invalide."));
+    }
+
+    return this.execute<void>("player_select_subtitle_track", {
+      trackId,
+    });
   }
 
   getSnapshot(): Promise<PlaybackSnapshot> {

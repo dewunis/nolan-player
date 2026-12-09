@@ -74,9 +74,31 @@ export function usePlayer() {
     return setMute(!(snapshot.muted ?? false));
   }, [setMute]);
 
+  const selectAudioTrack = useCallback(
+    (trackId: number) =>
+      execute(() => playerRepository.selectAudioTrack(trackId)),
+    [execute],
+  );
+
+  const selectSubtitleTrack = useCallback(
+    (trackId: number | null) =>
+      execute(() => playerRepository.selectSubtitleTrack(trackId)),
+    [execute],
+  );
+
+  const disableSubtitles = useCallback(
+    () => selectSubtitleTrack(null),
+    [selectSubtitleTrack],
+  );
+
   const shutdown = useCallback(
     () => execute(() => playerRepository.shutdown()),
     [execute],
+  );
+
+  const clearError = useCallback(
+    () => setCommandError(null),
+    [setCommandError],
   );
 
   const isLoading =
@@ -91,6 +113,12 @@ export function usePlayer() {
   const isActive = isLoading || isPlaying || isPaused || isBuffering;
 
   const canControl = connected && snapshot.initialized && isActive;
+
+  const canSelectTracks =
+    connected &&
+    snapshot.initialized &&
+    snapshot.media !== null &&
+    (snapshot.status === "ready" || isPlaying || isPaused || isBuffering);
 
   return {
     snapshot,
@@ -113,12 +141,16 @@ export function usePlayer() {
 
     speed: snapshot.speed,
 
+    tracks: snapshot.tracks,
+
     isLoading,
     isPlaying,
     isPaused,
     isBuffering,
     isActive,
+
     canControl,
+    canSelectTracks,
 
     playbackError: snapshot.error,
     commandError,
@@ -128,11 +160,16 @@ export function usePlayer() {
     pause,
     stop,
     togglePlay,
+
     setVolume,
     setMute,
     toggleMute,
-    shutdown,
 
-    clearError: () => setCommandError(null),
+    selectAudioTrack,
+    selectSubtitleTrack,
+    disableSubtitles,
+
+    shutdown,
+    clearError,
   };
 }

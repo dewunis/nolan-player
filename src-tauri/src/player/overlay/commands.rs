@@ -1,4 +1,4 @@
-use tauri::{Manager, WebviewWindow};
+use tauri::{Emitter, Manager, WebviewWindow};
 
 use tokio::sync::oneshot;
 
@@ -21,7 +21,11 @@ use super::{
 };
 
 const OVERLAY_HEIGHT: f64 = 58.0;
+const OVERLAY_MENU_HEIGHT: f64 = 340.0;
+const OVERLAY_MENU_MIN_HEIGHT: f64 = 140.0;
 const OVERLAY_MARGIN: f64 = 12.0;
+
+const MENU_CLOSED_EVENT: &str = "player:overlay-menu-closed";
 
 #[tauri::command]
 pub async fn player_overlay_sync(window: WebviewWindow, enabled: bool) -> Result<(), String> {
@@ -45,6 +49,87 @@ pub async fn player_overlay_sync(window: WebviewWindow, enabled: bool) -> Result
         .map_err(|_| "Impossible de synchroniser les contrôles.".to_string())?
 }
 
+#[tauri::command]
+pub async fn player_overlay_set_menu_open(window: WebviewWindow, open: bool) -> Result<(), String> {
+    if window.label() != OVERLAY_LABEL {
+        return Err("Fenêtre non autorisée.".into());
+    }
+
+    let (tx, rx) = oneshot::channel();
+
+    let target = window.clone();
+
+    window
+        .run_on_main_thread(move || {
+            let result = set_menu_open(&target, open);
+
+            let _ = tx.send(result);
+        })
+        .map_err(|error| error.to_string())?;
+
+    rx.await
+        .map_err(|_| "Impossible de modifier le menu du lecteur.".to_string())?
+}
+
+fn set_menu_open(overlay: &WebviewWindow, open: bool) -> Result<(), String> {
+    let main = overlay
+        .get_webview_window("main")
+        .ok_or_else(|| "Fenêtre principale introuvable.".to_string())?;
+
+    let visibility = main.state::<OverlayVisibility>();
+
+    let overlay_hwnd = overlay.hwnd().map_err(|error| error.to_string())?.0 as HWND;
+
+    let overlay_visible = unsafe { IsWindowVisible(overlay_hwnd) } != 0;
+
+    if !open {
+        visibility.set_menu_open(false);
+
+        if overlay_visible {
+            synchronize(&main, true)?;
+        }
+
+        return Ok(());
+    }
+
+    if !overlay_visible {
+        return Err("Les contrôles du lecteur sont masqués.".into());
+    }
+
+    let pip = main.state::<PipState>();
+
+    if pip.is_active() {
+        return Err("Le mini-lecteur est actuellement actif.".into());
+    }
+
+    let engine = main.state::<PlaybackEngine>();
+
+    let snapshot = engine.snapshot();
+
+    if !snapshot.initialized || snapshot.media.is_none() || !can_open_settings(snapshot.status) {
+        return Err("Le média n'est pas prêt.".into());
+    }
+
+    // Settings are available independently of
+    // the number of audio and subtitle tracks.
+
+    visibility.set_menu_open(true);
+
+    if let Err(error) = synchronize(&main, true) {
+        visibility.set_menu_open(false);
+
+        let _ = synchronize(&main, true);
+
+        return Err(error);
+    }
+
+    if !visibility.is_menu_open() {
+        return Err("Impossible d'afficher les paramètres du lecteur.".into());
+    }
+
+    Ok(())
+}
+
 fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     let overlay = window
         .get_webview_window(OVERLAY_LABEL)
@@ -60,12 +145,10 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
 
     if pip.is_active()
         || !enabled
-        || (unsafe { IsIconic(main_hwnd) }) != 0
-        || (unsafe { IsWindowVisible(main_hwnd) }) == 0
+        || unsafe { IsIconic(main_hwnd) } != 0
+        || unsafe { IsWindowVisible(main_hwnd) } == 0
     {
-        hide(overlay_hwnd);
-
-        visibility.reset();
+        hide_and_reset(window, overlay_hwnd, &visibility);
 
         return Ok(());
     }
@@ -74,9 +157,7 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     let foreground = unsafe { GetForegroundWindow() };
 
     if foreground != main_hwnd && foreground != overlay_hwnd {
-        hide(overlay_hwnd);
-
-        visibility.reset();
+        hide_and_reset(window, overlay_hwnd, &visibility);
 
         return Ok(());
     }
@@ -84,19 +165,15 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     let surface = window.state::<NativeVideoSurface>();
 
     let Some(surface_handle) = surface.handle() else {
-        hide(overlay_hwnd);
-
-        visibility.reset();
+        hide_and_reset(window, overlay_hwnd, &visibility);
 
         return Ok(());
     };
 
     let surface_hwnd = surface_handle as HWND;
 
-    if (unsafe { IsWindowVisible(surface_hwnd) }) == 0 {
-        hide(overlay_hwnd);
-
-        visibility.reset();
+    if unsafe { IsWindowVisible(surface_hwnd) } == 0 {
+        hide_and_reset(window, overlay_hwnd, &visibility);
 
         return Ok(());
     }
@@ -107,7 +184,7 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
 
     let cursor = get_cursor_position()?;
 
-    let overlay_visible = (unsafe { IsWindowVisible(overlay_hwnd) }) != 0;
+    let overlay_visible = unsafe { IsWindowVisible(overlay_hwnd) } != 0;
 
     let inside_video = contains_point(&video_rect, cursor);
 
@@ -116,6 +193,39 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     let engine = window.state::<PlaybackEngine>();
 
     let snapshot = engine.snapshot();
+
+    // Menu availability depends on playback status,
+    // not on the number of available media tracks.
+    let menu_available =
+        snapshot.initialized && snapshot.media.is_some() && can_open_settings(snapshot.status);
+
+    if visibility.is_menu_open() && !menu_available {
+        dismiss_menu(window, &visibility);
+    }
+
+    let scale = window.scale_factor().map_err(|error| error.to_string())?;
+
+    let margin = (OVERLAY_MARGIN * scale).round() as i32;
+
+    let video_width = video_rect.right - video_rect.left;
+
+    let video_height = video_rect.bottom - video_rect.top;
+
+    let available_height = video_height - margin * 2;
+
+    let width = video_width - margin * 2;
+
+    if width <= 0 || available_height <= 0 {
+        hide_and_reset(window, overlay_hwnd, &visibility);
+
+        return Ok(());
+    }
+
+    let minimum_menu_height = (OVERLAY_MENU_MIN_HEIGHT * scale).round() as i32;
+
+    if visibility.is_menu_open() && available_height < minimum_menu_height {
+        dismiss_menu(window, &visibility);
+    }
 
     let force_visible = matches!(
         snapshot.status,
@@ -137,27 +247,24 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
         return Ok(());
     }
 
-    let scale = window.scale_factor().map_err(|error| error.to_string())?;
+    let logical_height = if visibility.is_menu_open() {
+        OVERLAY_MENU_HEIGHT
+    } else {
+        OVERLAY_HEIGHT
+    };
 
-    let margin = (OVERLAY_MARGIN * scale).round() as i32;
+    let height = (logical_height * scale).round() as i32;
 
-    let video_width = video_rect.right - video_rect.left;
+    let height = height.min(available_height);
 
-    let video_height = video_rect.bottom - video_rect.top;
-
-    let height = (OVERLAY_HEIGHT * scale).round() as i32;
-
-    let height = height.min(video_height - margin * 2);
-
-    let width = video_width - margin * 2;
-
-    if width <= 0 || height <= 0 {
-        hide(overlay_hwnd);
+    if height <= 0 {
+        hide_and_reset(window, overlay_hwnd, &visibility);
 
         return Ok(());
     }
 
     let x = video_rect.left + margin;
+
     let y = video_rect.bottom - height - margin;
 
     let already_positioned = overlay_rect.left == x
@@ -184,11 +291,37 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     if result == 0 {
         return Err(format!(
             "Impossible de positionner l'overlay : {}",
-            std::io::Error::last_os_error()
+            std::io::Error::last_os_error(),
         ));
     }
 
     Ok(())
+}
+
+fn can_open_settings(status: PlaybackStatus) -> bool {
+    matches!(
+        status,
+        PlaybackStatus::Ready
+            | PlaybackStatus::Playing
+            | PlaybackStatus::Paused
+            | PlaybackStatus::Buffering
+    )
+}
+
+fn dismiss_menu(window: &WebviewWindow, visibility: &OverlayVisibility) {
+    if visibility.is_menu_open() {
+        visibility.set_menu_open(false);
+
+        let _ = window.emit_to(OVERLAY_LABEL, MENU_CLOSED_EVENT, ());
+    }
+}
+
+fn hide_and_reset(window: &WebviewWindow, hwnd: HWND, visibility: &OverlayVisibility) {
+    hide(hwnd);
+
+    dismiss_menu(window, visibility);
+
+    visibility.reset();
 }
 
 fn get_cursor_position() -> Result<CursorPosition, String> {
@@ -223,7 +356,7 @@ fn get_rect(hwnd: HWND) -> Result<RECT, String> {
     if result == 0 {
         return Err(format!(
             "Impossible de récupérer les dimensions : {}",
-            std::io::Error::last_os_error()
+            std::io::Error::last_os_error(),
         ));
     }
 
@@ -231,9 +364,39 @@ fn get_rect(hwnd: HWND) -> Result<RECT, String> {
 }
 
 fn hide(hwnd: HWND) {
-    if (unsafe { IsWindowVisible(hwnd) }) != 0 {
+    if unsafe { IsWindowVisible(hwnd) } != 0 {
         unsafe {
             ShowWindow(hwnd, SW_HIDE);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_available_during_playback() {
+        for status in [
+            PlaybackStatus::Ready,
+            PlaybackStatus::Playing,
+            PlaybackStatus::Paused,
+            PlaybackStatus::Buffering,
+        ] {
+            assert!(can_open_settings(status));
+        }
+    }
+
+    #[test]
+    fn settings_unavailable_without_active_media() {
+        for status in [
+            PlaybackStatus::Idle,
+            PlaybackStatus::Loading,
+            PlaybackStatus::Stopped,
+            PlaybackStatus::Ended,
+            PlaybackStatus::Error,
+        ] {
+            assert!(!can_open_settings(status));
         }
     }
 }
