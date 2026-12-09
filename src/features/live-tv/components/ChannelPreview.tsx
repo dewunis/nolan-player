@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import {
     CalendarDays,
     Clock,
@@ -19,60 +21,96 @@ import { Separator } from "@/components/ui/separator";
 
 import { Icon } from "@/components/common/Icon";
 
-import type {
-    CatalogItem,
-} from "@/core/iptv/catalog.types";
+import type { CatalogItem } from "@/core/iptv/catalog.types";
 
-import {
-    NativeVideoSurface,
-} from "@/features/player";
+import { NativeVideoSurface } from "@/features/player";
+
+import { usePlaylistStore } from "@/features/playlists";
+
+import { useLivePlayback } from "../hooks/useLivePlayback";
 
 import { ChannelLogo } from "./ChannelLogo";
+import { LivePlaybackStatus } from "./LivePlaybackStatus";
 
 interface ChannelPreviewProps {
     channel: CatalogItem | null;
 }
 
-export function ChannelPreview({
+interface SelectedChannelPreviewProps {
+    channel: CatalogItem;
+}
+
+function EmptyChannelPreview() {
+    return (
+        <div className="flex h-full min-h-0 flex-1 items-center justify-center p-6">
+            <Empty>
+                <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                        <Icon icon={Tv} />
+                    </EmptyMedia>
+
+                    <EmptyTitle>
+                        Aucune chaîne sélectionnée
+                    </EmptyTitle>
+
+                    <EmptyDescription>
+                        Sélectionnez une chaîne dans la liste
+                        pour commencer à regarder.
+                    </EmptyDescription>
+                </EmptyHeader>
+            </Empty>
+        </div>
+    );
+}
+
+function SelectedChannelPreview({
     channel,
-}: ChannelPreviewProps) {
-    if (!channel) {
-        return (
-            <div className="flex h-full min-h-0 flex-1 items-center justify-center p-6">
-                <Empty>
-                    <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                            <Icon icon={Tv} />
-                        </EmptyMedia>
+}: SelectedChannelPreviewProps) {
+    const playlistId = usePlaylistStore(
+        (state) => state.activePlaylistId
+    );
 
-                        <EmptyTitle>
-                            Aucune chaîne sélectionnée
-                        </EmptyTitle>
+    const [surfaceReady, setSurfaceReady] =
+        useState(false);
 
-                        <EmptyDescription>
-                            Sélectionnez une chaîne dans la
-                            liste pour commencer à regarder.
-                        </EmptyDescription>
-                    </EmptyHeader>
-                </Empty>
-            </div>
-        );
-    }
+    const playback = useLivePlayback({
+        playlistId,
+        channel,
+        surfaceReady,
+        streamFormat: "ts",
+    });
 
     return (
         <ScrollArea className="h-full min-h-0 min-w-0">
             <div className="flex flex-col gap-5 p-5">
-                {/* Native video surface */}
-                <div className="overflow-hidden rounded-lg border bg-black">
-                    <NativeVideoSurface enabled={true} />
+                {/* Video player */}
+                <div className="flex flex-col gap-3">
+                    <div className="overflow-hidden rounded-lg border bg-black">
+                        <NativeVideoSurface
+                            enabled={true}
+                            onReadyChange={setSurfaceReady}
+                        />
+                    </div>
+
+                    <LivePlaybackStatus
+                        connected={playback.connected}
+                        surfaceReady={playback.surfaceReady}
+                        isLoading={playback.isLoading}
+                        isPlaying={playback.isPlaying}
+                        isPaused={playback.isPaused}
+                        isBuffering={playback.isBuffering}
+                        isStopped={playback.isStopped}
+                        error={playback.error}
+                        onRetry={playback.retry}
+                    />
                 </div>
 
                 {/* Channel information */}
                 <div className="flex min-w-0 items-center gap-4">
                     <ChannelLogo
+                        name={channel.name}
                         image={channel.image}
                         className="size-16 shrink-0"
-                        name={channel.name}
                     />
 
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -83,6 +121,7 @@ export function ChannelPreview({
                         <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
                                 <span className="size-2 rounded-full bg-red-500" />
+
                                 Live TV
                             </Badge>
 
@@ -140,5 +179,17 @@ export function ChannelPreview({
                 </section>
             </div>
         </ScrollArea>
+    );
+}
+
+export function ChannelPreview({
+    channel,
+}: ChannelPreviewProps) {
+    if (!channel) {
+        return <EmptyChannelPreview />;
+    }
+
+    return (
+        <SelectedChannelPreview channel={channel} />
     );
 }

@@ -5,45 +5,47 @@ import {
   type SurfaceBounds,
 } from "@/infra/player/tauri-surface.service";
 
+const SYNC_INTERVAL = 100;
+
+function sameBounds(a: SurfaceBounds | null, b: SurfaceBounds): boolean {
+  if (!a) {
+    return false;
+  }
+
+  return (
+    a.x === b.x &&
+    a.y === b.y &&
+    a.width === b.width &&
+    a.height === b.height &&
+    a.scaleFactor === b.scaleFactor
+  );
+}
+
 export function useNativeVideoSurface(enabled: boolean = true) {
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const [isReady, setIsReady] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const element = containerRef.current;
 
+    setIsReady(false);
+    setError(null);
+
     if (!element || !enabled) {
       return;
     }
 
     let disposed = false;
-    let frameId = 0;
     let updating = false;
     let hidden = true;
 
     let previousBounds: SurfaceBounds | null = null;
 
-    function sameBounds(a: SurfaceBounds | null, b: SurfaceBounds): boolean {
-      if (!a) {
-        return false;
-      }
-
-      return (
-        a.x === b.x &&
-        a.y === b.y &&
-        a.width === b.width &&
-        a.height === b.height &&
-        a.scaleFactor === b.scaleFactor
-      );
-    }
-
     async function synchronize() {
-      if (disposed || updating) {
-        return;
-      }
-
-      if (!element) {
+      if (disposed || updating || !element) {
         return;
       }
 
@@ -86,12 +88,15 @@ export function useNativeVideoSurface(enabled: boolean = true) {
 
         await surfaceService.update(bounds);
 
+        if (disposed) {
+          return;
+        }
+
         previousBounds = bounds;
         hidden = false;
 
-        if (!disposed) {
-          setError(null);
-        }
+        setError(null);
+        setIsReady(true);
       } catch (error) {
         if (!disposed) {
           setError(error instanceof Error ? error.message : String(error));
@@ -101,22 +106,14 @@ export function useNativeVideoSurface(enabled: boolean = true) {
       }
     }
 
-    function tick() {
-      if (disposed) {
-        return;
-      }
+    void synchronize();
 
-      void synchronize();
-
-      frameId = requestAnimationFrame(tick);
-    }
-
-    frameId = requestAnimationFrame(tick);
+    const intervalId = window.setInterval(synchronize, SYNC_INTERVAL);
 
     return () => {
       disposed = true;
 
-      cancelAnimationFrame(frameId);
+      window.clearInterval(intervalId);
 
       void surfaceService.hide().catch((error) => {
         console.error("[NativeSurface]", error);
@@ -126,6 +123,7 @@ export function useNativeVideoSurface(enabled: boolean = true) {
 
   return {
     containerRef,
+    isReady,
     error,
   };
 }
