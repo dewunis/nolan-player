@@ -21,9 +21,7 @@ import { Separator } from "@/components/ui/separator";
 
 import { Icon } from "@/components/common/Icon";
 
-import type {
-    CatalogItem,
-} from "@/core/iptv/catalog.types";
+import type { CatalogItem } from "@/core/iptv/catalog.types";
 
 import {
     NativeVideoSurface,
@@ -31,13 +29,9 @@ import {
     usePlayerOverlay,
 } from "@/features/player";
 
-import {
-    usePlaylistStore,
-} from "@/features/playlists";
+import { usePlaylistStore } from "@/features/playlists";
 
-import {
-    useLivePlayback,
-} from "../hooks/useLivePlayback";
+import { useLivePlayback } from "../hooks/useLivePlayback";
 
 import { ChannelLogo } from "./ChannelLogo";
 import { LivePlaybackStatus } from "./LivePlaybackStatus";
@@ -64,8 +58,8 @@ function EmptyChannelPreview() {
                     </EmptyTitle>
 
                     <EmptyDescription>
-                        Sélectionnez une chaîne dans la liste
-                        pour commencer à regarder.
+                        Sélectionnez une chaîne pour
+                        commencer à regarder.
                     </EmptyDescription>
                 </EmptyHeader>
             </Empty>
@@ -80,8 +74,7 @@ function SelectedChannelPreview({
         (state) => state.activePlaylistId
     );
 
-    const [surfaceReady, setSurfaceReady] =
-        useState(false);
+    const [surfaceReady, setSurfaceReady] = useState(false);
 
     const playback = useLivePlayback({
         playlistId,
@@ -101,32 +94,32 @@ function SelectedChannelPreview({
     return (
         <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
 
-            {/* Fixed video player */}
+            {/* Video player */}
             <div className="flex shrink-0 flex-col gap-3 p-5 pb-3">
-
                 <NativeVideoSurface
                     enabled
                     className="rounded-xl"
                     onReadyChange={setSurfaceReady}
                 />
 
-                {/* Fallback controls during overlay validation */}
-                <PlayerControls
-                    isLive
-                    isCurrentMedia={playback.isCurrentMedia}
-                    isLoading={playback.isLoading}
-                    onReload={playback.retry}
-                />
-
+                {/* Fallback only when the overlay fails */}
                 {overlay.error && (
-                    <p className="text-xs text-destructive">
-                        {overlay.error}
-                    </p>
-                )}
+                    <>
+                        <PlayerControls
+                            isLive
+                            isCurrentMedia={playback.isCurrentMedia}
+                            isLoading={playback.isLoading}
+                            onReload={playback.retry}
+                        />
 
+                        <p className="text-xs text-destructive">
+                            {overlay.error}
+                        </p>
+                    </>
+                )}
             </div>
 
-            {/* Scrollable channel details */}
+            {/* Scrollable details */}
             <ScrollArea className="min-h-0 min-w-0 flex-1">
                 <div className="flex flex-col gap-5 px-5 pb-5">
 
@@ -157,7 +150,6 @@ function SelectedChannelPreview({
                             <div className="flex flex-wrap items-center gap-2">
                                 <Badge variant="secondary">
                                     <span className="size-2 rounded-full bg-red-500" />
-
                                     Live TV
                                 </Badge>
 
@@ -226,7 +218,5 @@ export function ChannelPreview({
         return <EmptyChannelPreview />;
     }
 
-    return (
-        <SelectedChannelPreview channel={channel} />
-    );
+    return <SelectedChannelPreview channel={channel} />;
 }

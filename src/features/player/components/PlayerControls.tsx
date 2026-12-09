@@ -5,12 +5,12 @@ import {
     Play,
     RefreshCw,
     Square,
+    PictureInPicture2,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-
 import { cn } from "@/lib/utils";
+
+import { Badge } from "@/components/ui/badge";
 
 import { usePlayer } from "../hooks/usePlayer";
 
@@ -23,6 +23,7 @@ interface PlayerControlsProps {
     isLoading?: boolean;
     variant?: "default" | "overlay";
     onReload: () => void;
+    onPictureInPicture?: () => void;
 }
 
 export function PlayerControls({
@@ -31,6 +32,7 @@ export function PlayerControls({
     isLoading = false,
     variant = "default",
     onReload,
+    onPictureInPicture,
 }: PlayerControlsProps) {
     const player = usePlayer();
 
@@ -57,23 +59,20 @@ export function PlayerControls({
         player.status === "idle";
 
     const showPlayIcon =
-        player.isPaused ||
         player.snapshot.paused ||
         needsReload;
 
     async function execute(
         operation: () => Promise<void>
     ) {
-        if (isExecuting) {
-            return;
-        }
+        if (isExecuting) return;
 
         setIsExecuting(true);
 
         try {
             await operation();
         } catch {
-            // usePlayer exposes commandError.
+            // Errors are exposed by usePlayer.
         } finally {
             setIsExecuting(false);
         }
@@ -82,90 +81,88 @@ export function PlayerControls({
     function handlePlayback() {
         if (needsReload) {
             onReload();
-
             return;
         }
 
         void execute(player.togglePlay);
     }
 
-    function handleStop() {
-        void execute(player.stop);
-    }
-
     return (
         <div
             className={cn(
-                "flex min-w-0 items-center gap-1 p-1.5",
+                "flex h-full w-full min-w-0 items-center justify-between gap-2 px-2",
                 isOverlay
-                    ? "rounded-lg border-0 bg-transparent text-white"
-                    : "flex-wrap rounded-xl border bg-card"
+                    ? "bg-transparent text-white"
+                    : "rounded-xl border bg-card"
             )}
         >
-            <PlayerControlButton
-                icon={showPlayIcon ? Play : Pause}
-                label={showPlayIcon ? "Lire" : "Mettre en pause"}
-                disabled={
-                    needsReload
-                        ? !canReload
-                        : !canControl
-                }
-                onClick={handlePlayback}
-            />
+            {/* Playback controls */}
+            <div className="flex shrink-0 items-center gap-0.5">
+                <PlayerControlButton
+                    icon={showPlayIcon ? Play : Pause}
+                    label={showPlayIcon ? "Lire" : "Pause"}
+                    disabled={
+                        needsReload
+                            ? !canReload
+                            : !canControl
+                    }
+                    onClick={handlePlayback}
+                />
 
-            <PlayerControlButton
-                icon={Square}
-                label="Arrêter"
-                disabled={!canControl}
-                onClick={handleStop}
-            />
+                <PlayerControlButton
+                    icon={Square}
+                    label="Arrêter"
+                    disabled={!canControl}
+                    onClick={() => {
+                        void execute(player.stop);
+                    }}
+                />
 
-            <PlayerControlButton
-                icon={RefreshCw}
-                label="Recharger"
-                disabled={!canReload}
-                onClick={onReload}
-            />
+                <PlayerControlButton
+                    icon={RefreshCw}
+                    label="Recharger"
+                    disabled={!canReload}
+                    onClick={onReload}
+                />
+            </div>
 
-            <Separator
-                orientation="vertical"
-                className="mx-1 h-6"
-            />
+            {/* Volume controls */}
+            <div className="flex min-w-0 flex-1 items-center justify-center">
+                <VolumeControl
+                    volume={player.volume ?? 100}
+                    muted={player.muted ?? false}
+                    disabled={
+                        !player.connected ||
+                        !player.snapshot.initialized ||
+                        !isCurrentMedia ||
+                        isLoading
+                    }
+                    onVolumeChange={player.setVolume}
+                    onMuteChange={player.setMute}
+                />
+            </div>
 
-            <VolumeControl
-                volume={player.volume ?? 100}
-                muted={player.muted ?? false}
-                disabled={
-                    !player.connected ||
-                    !player.snapshot.initialized ||
-                    !isCurrentMedia ||
-                    isLoading
-                }
-                onVolumeChange={player.setVolume}
-                onMuteChange={player.setMute}
-            />
+            {/* Display controls */}
+            <div className="flex shrink-0 items-center gap-1">
+                {isLive && (
+                    <Badge
+                        variant="secondary"
+                        className="gap-1.5 bg-white/10 text-white"
+                    >
+                        <span className="size-2 rounded-full bg-red-500" />
+                        LIVE
+                    </Badge>
+                )}
 
-            <div className="flex-1" />
-
-            {isLive && (
-                <Badge
-                    variant="secondary"
-                    className="mr-2 shrink-0 gap-1.5"
-                >
-                    <span className="size-2 rounded-full bg-red-500" />
-
-                    LIVE
-                </Badge>
-            )}
-
-            {!isOverlay && player.commandError && (
-                <p
-                    role="alert"
-                    className="basis-full px-2 pb-1 text-xs text-destructive"
-                >
-                    {player.commandError}
-                </p>
-            )}
+                {onPictureInPicture && (
+                    <PlayerControlButton
+                        icon={PictureInPicture2}
+                        label="Mini-lecteur"
+                        disabled={!canControl}
+                        onClick={onPictureInPicture}
+                    />
+                )}
+            </div>
         </div>
     );
 }

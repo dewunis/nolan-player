@@ -14,8 +14,8 @@ use crate::player::surface::NativeVideoSurface;
 
 use super::OVERLAY_LABEL;
 
-const OVERLAY_HEIGHT: f64 = 80.0;
-const OVERLAY_MARGIN: f64 = 10.0;
+const OVERLAY_HEIGHT: f64 = 58.0;
+const OVERLAY_MARGIN: f64 = 12.0;
 
 #[tauri::command]
 pub async fn player_overlay_sync(window: WebviewWindow, enabled: bool) -> Result<(), String> {

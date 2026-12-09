@@ -10,14 +10,11 @@ export function PlayerOverlay() {
     const player = usePlayer();
 
     function handleReload() {
-        void overlayService
-            .reload()
-            .catch(console.error);
+        void overlayService.reload().catch(console.error);
     }
 
     return (
-        <div className="flex h-full w-full flex-col justify-end overflow-hidden rounded-xl bg-black/75 p-2 text-white">
-
+        <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-black/75 px-2 text-white">
             <PlayerControls
                 variant="overlay"
                 isLive={player.media?.mediaType === "live"}
@@ -28,7 +25,6 @@ export function PlayerOverlay() {
                 }
                 onReload={handleReload}
             />
-
         </div>
     );
 }
