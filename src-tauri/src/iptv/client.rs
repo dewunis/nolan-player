@@ -56,6 +56,14 @@ impl XtreamClient {
     }
 
     pub async fn request(&self, action: Option<&str>) -> Result<Value, String> {
+        self.request_with_params(action, &[]).await
+    }
+
+    pub async fn request_with_params(
+        &self,
+        action: Option<&str>,
+        extra_params: &[(&str, &str)],
+    ) -> Result<Value, String> {
         let mut url = self.endpoint.clone();
 
         let action_name = action.unwrap_or("authentication");
@@ -68,6 +76,14 @@ impl XtreamClient {
 
             if let Some(action) = action {
                 params.append_pair("action", action);
+            }
+
+            for &(key, value) in extra_params {
+                if matches!(key, "username" | "password" | "action") {
+                    return Err("Paramètre IPTV réservé.".into());
+                }
+
+                params.append_pair(key, value);
             }
         }
 
@@ -132,13 +148,23 @@ impl XtreamClient {
     where
         T: DeserializeOwned,
     {
-        let data = self.request(action).await?;
+        self.request_as_with_params(action, &[]).await
+    }
 
-        serde_json::from_value::<T>(data).map_err(|error| {
+    pub async fn request_as_with_params<T>(
+        &self,
+        action: Option<&str>,
+        extra_params: &[(&str, &str)],
+    ) -> Result<T, String>
+    where
+        T: DeserializeOwned,
+    {
+        let data = self.request_with_params(action, extra_params).await?;
+
+        serde_json::from_value::<T>(data).map_err(|_| {
             eprintln!(
-                "[IPTV] Deserialization failed for {}: {}",
-                action.unwrap_or("authentication"),
-                error
+                "[IPTV] Deserialization failed for {}",
+                action.unwrap_or("authentication")
             );
 
             format!(

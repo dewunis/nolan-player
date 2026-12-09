@@ -1,5 +1,9 @@
 type MediaType = "live" | "movie" | "series";
 
+type CatalogSortOrder = "name-asc" | "name-desc" | "rating-desc" | "id-asc";
+
+type CatalogSpecialCategory = "none" | "recent" | "favorites";
+
 type CatalogCategory = {
   categoryId: string;
   name: string;
@@ -15,6 +19,11 @@ type CatalogItem = {
   containerExtension: string | null;
   tvArchive: boolean;
   tvArchiveDuration: number;
+  positionSeconds: number | null;
+  durationSeconds: number | null;
+  completed: boolean;
+  lastPlayedAt: number | null;
+  favoriteCreatedAt: number | null;
 };
 
 type CatalogQuery = {
@@ -24,6 +33,8 @@ type CatalogQuery = {
   search?: string;
   page?: number;
   pageSize?: number;
+  sort?: CatalogSortOrder;
+  special?: CatalogSpecialCategory;
 };
 
 type PaginatedResult<T> = {
@@ -37,6 +48,8 @@ type PaginatedResult<T> = {
 
 export type {
   MediaType,
+  CatalogSortOrder,
+  CatalogSpecialCategory,
   CatalogCategory,
   CatalogItem,
   CatalogQuery,

@@ -15,27 +15,13 @@ pub use context::MpvContext;
 
 pub use error::MpvError;
 
-pub use events::{
-    MpvEndReason,
-    MpvEvent,
-};
+pub use events::{MpvEndReason, MpvEvent};
 
-pub use properties::{
-    MpvProperty,
-    MpvPropertyValue,
-};
+pub use properties::{MpvProperty, MpvPropertyValue};
 
-pub use tracks::{
-    MediaTrack,
-    MediaTracks,
-    TrackType,
-};
+pub use tracks::{MediaTrack, MediaTracks, TrackType};
 
 pub use playback_controls::{
-    SeekMode,
-    SeekRequest,
-    MIN_PLAYBACK_SPEED,
-    MAX_PLAYBACK_SPEED,
-    DEFAULT_PLAYBACK_SPEED,
+    DEFAULT_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED, MIN_PLAYBACK_SPEED, SeekMode, SeekRequest,
     is_valid_playback_speed,
 };

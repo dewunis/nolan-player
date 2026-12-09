@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { CatalogItem } from "@/core/iptv/catalog.types";
-
 import type { StreamFormat } from "@/core/player/types";
 
 import { usePlayerStore } from "@/features/player";
 
-import { playerRepository } from "@/infra/player/tauri-player.repository";
+import { enqueuePlayback } from "@/features/player/services/playback-queue";
 
+import { playerRepository } from "@/infra/player/tauri-player.repository";
 import { pipService } from "@/infra/player/tauri-pip.service";
 
 interface UseLivePlaybackOptions {
@@ -15,16 +15,6 @@ interface UseLivePlaybackOptions {
   channel: CatalogItem | null;
   surfaceReady: boolean;
   streamFormat?: StreamFormat;
-}
-
-let playbackQueue: Promise<void> = Promise.resolve();
-
-function enqueuePlayback(operation: () => Promise<void>): Promise<void> {
-  const result = playbackQueue.then(operation);
-
-  playbackQueue = result.catch(() => undefined);
-
-  return result;
 }
 
 function getErrorMessage(error: unknown): string {

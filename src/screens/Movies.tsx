@@ -1,34 +1,47 @@
+import { MoviesContent } from "@/features/movies";
+
+import { usePlaylistStore } from "@/features/playlists";
+
 import { Film } from "lucide-react";
-import { Icon } from "@/components/common/Icon";
 
-function Movies() {
+export function Movies() {
+    const playlistId = usePlaylistStore(
+        (state) => state.activePlaylistId,
+    );
+
+    if (!playlistId) {
+        return (
+            <div
+                className="
+          flex h-full min-h-0 flex-col
+          items-center justify-center
+          gap-4 p-6 text-center
+        "
+            >
+                <div
+                    className="
+            flex size-16 items-center
+            justify-center rounded-full
+            bg-muted text-muted-foreground
+          "
+                >
+                    <Film className="size-8" />
+                </div>
+
+                <div className="space-y-2">
+                    <h2 className="text-lg font-semibold">
+                        Aucune playlist sélectionnée
+                    </h2>
+
+                    <p className="text-sm text-muted-foreground">
+                        Sélectionnez une playlist pour accéder aux films.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
     return (
-        <div className="
-            flex h-full flex-col items-center
-            justify-center gap-4
-        ">
-            <div className="
-                flex size-20 items-center
-                justify-center rounded-2xl
-                bg-primary/10
-            ">
-                <Icon
-                    icon={Film}
-                    className="size-10 text-primary"
-                />
-            </div>
-
-            <div className="space-y-2 text-center">
-                <h1 className="text-2xl font-semibold">
-                    Films
-                </h1>
-
-                <p className="text-sm text-muted-foreground">
-                    Retrouvez votre catalogue de films.
-                </p>
-            </div>
-        </div>
+        <MoviesContent key={playlistId} />
     );
 }
-
-export { Movies };

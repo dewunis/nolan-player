@@ -1,0 +1,2 @@
+export const MIN_RESUME_POSITION_SECONDS = 30;
+export const COMPLETION_RATIO = 0.95;

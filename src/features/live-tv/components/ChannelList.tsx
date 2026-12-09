@@ -29,6 +29,7 @@ type ChannelListProps = {
     total: number;
     selectedChannelId: number | null;
     onSelect: (channel: CatalogItem) => void;
+    showHistoryAction?: boolean;
 
     isLoading: boolean;
     isFetchingNextPage: boolean;
@@ -44,6 +45,7 @@ function ChannelList({
     total,
     selectedChannelId,
     onSelect,
+    showHistoryAction = false,
 
     isLoading,
     isFetchingNextPage,
@@ -190,6 +192,7 @@ function ChannelList({
                                     selectedChannelId === channel.id
                                 }
                                 onSelect={onSelect}
+                                showHistoryAction={showHistoryAction}
                             />
                         </div>
                     )}

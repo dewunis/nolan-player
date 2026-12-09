@@ -25,6 +25,7 @@ import {
 } from "@/features/player";
 
 import { usePlaylistStore } from "@/features/playlists";
+import { FavoriteButton } from "@/features/favorites";
 import { fullscreenService } from "@/infra/player/tauri-fullscreen.service";
 
 import { useLivePlayback } from "../hooks/useLivePlayback";
@@ -208,6 +209,7 @@ function SelectedChannelPreview({
                                 )}
                             </div>
                         </div>
+                        <FavoriteButton mediaType="live" mediaId={channel.id} />
                     </div>
                 </div>
             </div>

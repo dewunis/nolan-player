@@ -12,6 +12,7 @@ import { Playlists } from "@/screens/Playlists";
 import { LiveTV } from "@/screens/LiveTV";
 import { Movies } from "@/screens/Movies";
 import { Series } from "@/screens/Series";
+import { Favorites } from "@/screens/Favorites";
 
 function AppRouter() {
     return (
@@ -42,6 +43,8 @@ function AppRouter() {
                     path="series"
                     element={<Series />}
                 />
+
+                <Route path="favorites" element={<Favorites />} />
             </Route>
 
             {/* Fallback */}

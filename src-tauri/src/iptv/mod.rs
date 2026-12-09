@@ -1,9 +1,13 @@
+pub mod activity;
+pub mod activity_commands;
 pub mod auth;
 pub mod catalog_service;
 pub mod client;
 pub mod commands;
 pub mod deserializers;
 pub mod models;
+pub mod movies;
 pub mod queries;
 pub mod repositories;
+pub mod series;
 pub mod sync;

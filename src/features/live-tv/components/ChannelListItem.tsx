@@ -8,6 +8,8 @@ import type {
 } from "@/core/iptv/catalog.types";
 
 import { cn } from "@/lib/utils";
+import { FavoriteButton } from "@/features/favorites";
+import { HistoryRemoveButton } from "@/features/history";
 
 import { ChannelLogo } from "./ChannelLogo";
 
@@ -15,14 +17,17 @@ type ChannelListItemProps = {
     channel: CatalogItem;
     selected: boolean;
     onSelect: (channel: CatalogItem) => void;
+    showHistoryAction?: boolean;
 };
 
 function ChannelListItem({
     channel,
     selected,
     onSelect,
+    showHistoryAction = false,
 }: ChannelListItemProps) {
     return (
+        <div className="relative">
         <Button
             variant="ghost"
             aria-pressed={selected}
@@ -58,6 +63,9 @@ function ChannelListItem({
                 />
             )}
         </Button>
+        <FavoriteButton mediaType="live" mediaId={channel.id} className="absolute top-1/2 right-1 -translate-y-1/2 bg-background/80" />
+        {showHistoryAction && <HistoryRemoveButton mediaType="live" mediaId={channel.id} className="absolute right-1 bottom-1 bg-background/80" />}
+        </div>
     );
 }
 

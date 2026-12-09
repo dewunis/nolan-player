@@ -7,7 +7,7 @@ use super::{engine::PlaybackEngine, events::start_event_bridge};
 #[cfg(target_os = "windows")]
 use super::surface::NativeVideoSurface;
 
-pub fn initialize(app: &AppHandle) -> Result<(), String> {
+pub fn initialize(app: &AppHandle, pool: sqlx::SqlitePool) -> Result<(), String> {
     let library_path = resolve_library_path(app)?;
 
     if !library_path.is_file() {
@@ -27,7 +27,7 @@ pub fn initialize(app: &AppHandle) -> Result<(), String> {
         return Err("Le moteur vidéo est déjà enregistré.".to_string());
     }
 
-    start_event_bridge(app.clone(), &engine);
+    start_event_bridge(app.clone(), &engine, pool);
 
     println!("[Player] Playback engine registered successfully.");
 

@@ -24,7 +24,7 @@ pub fn run() {
 
             let pool = tauri::async_runtime::block_on(database::initialize(&database_path))?;
 
-            app.manage(pool);
+            app.manage(pool.clone());
 
             app.manage(SyncState::new(app.handle().clone()));
 
@@ -33,7 +33,8 @@ pub fn run() {
             println!("[Database] Migrations applied successfully.");
 
             // Native playback engine
-            player::runtime::initialize(app.handle()).map_err(std::io::Error::other)?;
+            player::runtime::initialize(app.handle(), pool.clone())
+                .map_err(std::io::Error::other)?;
 
             // Player overlay
             #[cfg(target_os = "windows")]
@@ -69,6 +70,16 @@ pub fn run() {
             // Catalog
             iptv::queries::commands::get_categories,
             iptv::queries::commands::get_catalog_items,
+            iptv::activity_commands::get_playback_progress,
+            iptv::activity_commands::get_latest_series_progress,
+            iptv::activity_commands::toggle_favorite,
+            iptv::activity_commands::delete_history,
+            iptv::activity_commands::get_favorites,
+            iptv::activity_commands::get_activity_counts,
+            // Movie details
+            iptv::movies::commands::get_movie_details,
+            // Serie details
+            iptv::series::commands::get_series_details,
             // Playback engine
             player::commands::player_load,
             player::commands::player_play,
