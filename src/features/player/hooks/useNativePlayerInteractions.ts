@@ -5,11 +5,33 @@ import {
   type PlayerInteraction,
 } from "@/infra/player/tauri-player-interaction.service";
 
+import { playerRepository } from "@/infra/player/tauri-player.repository";
 import { fullscreenService } from "@/infra/player/tauri-fullscreen.service";
-
 import { pipService } from "@/infra/player/tauri-pip.service";
 
 import { usePlayerStore } from "../stores/usePlayerStore";
+
+import { DEFAULT_SEEK_STEP } from "../constants/playback";
+
+function canSeekCurrentMedia(): boolean {
+  const { snapshot, connected } = usePlayerStore.getState();
+
+  if (!connected || !snapshot.initialized || !snapshot.media) {
+    return false;
+  }
+
+  const isOnDemand =
+    snapshot.media.mediaType === "movie" ||
+    snapshot.media.mediaType === "series";
+
+  const isReady =
+    snapshot.status === "ready" ||
+    snapshot.status === "playing" ||
+    snapshot.status === "paused" ||
+    snapshot.status === "buffering";
+
+  return isOnDemand && isReady && snapshot.seekable === true;
+}
 
 export function useNativePlayerInteractions(enabled = true) {
   useEffect(() => {
@@ -66,13 +88,35 @@ export function useNativePlayerInteractions(enabled = true) {
 
             break;
           }
+
+          case "seekBackward": {
+            if (!canSeekCurrentMedia()) {
+              break;
+            }
+
+            await playerRepository.seekRelative(-DEFAULT_SEEK_STEP);
+
+            break;
+          }
+
+          case "seekForward": {
+            if (!canSeekCurrentMedia()) {
+              break;
+            }
+
+            await playerRepository.seekRelative(DEFAULT_SEEK_STEP);
+
+            break;
+          }
         }
       } catch (error) {
-        usePlayerStore
-          .getState()
-          .setCommandError(
-            error instanceof Error ? error.message : String(error),
-          );
+        if (!disposed) {
+          usePlayerStore
+            .getState()
+            .setCommandError(
+              error instanceof Error ? error.message : String(error),
+            );
+        }
       } finally {
         executing = false;
       }
@@ -86,6 +130,7 @@ export function useNativePlayerInteractions(enabled = true) {
 
         if (disposed) {
           cleanup();
+
           return;
         }
 
@@ -99,6 +144,7 @@ export function useNativePlayerInteractions(enabled = true) {
 
     return () => {
       disposed = true;
+
       unsubscribe?.();
     };
   }, [enabled]);

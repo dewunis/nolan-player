@@ -91,6 +91,22 @@ export function usePlayer() {
     [selectSubtitleTrack],
   );
 
+  const seekAbsolute = useCallback(
+    (position: number) =>
+      execute(() => playerRepository.seekAbsolute(position)),
+    [execute],
+  );
+
+  const seekRelative = useCallback(
+    (offset: number) => execute(() => playerRepository.seekRelative(offset)),
+    [execute],
+  );
+
+  const setSpeed = useCallback(
+    (speed: number) => execute(() => playerRepository.setSpeed(speed)),
+    [execute],
+  );
+
   const shutdown = useCallback(
     () => execute(() => playerRepository.shutdown()),
     [execute],
@@ -112,13 +128,25 @@ export function usePlayer() {
 
   const isActive = isLoading || isPlaying || isPaused || isBuffering;
 
+  const isLive = snapshot.media?.mediaType === "live";
+
+  const isOnDemand =
+    snapshot.media?.mediaType === "movie" ||
+    snapshot.media?.mediaType === "series";
+
   const canControl = connected && snapshot.initialized && isActive;
 
-  const canSelectTracks =
+  const isMediaReady =
     connected &&
     snapshot.initialized &&
     snapshot.media !== null &&
     (snapshot.status === "ready" || isPlaying || isPaused || isBuffering);
+
+  const canSelectTracks = isMediaReady;
+
+  const canSeek = isMediaReady && isOnDemand && snapshot.seekable === true;
+
+  const canSetSpeed = isMediaReady && isOnDemand;
 
   return {
     snapshot,
@@ -149,8 +177,14 @@ export function usePlayer() {
     isBuffering,
     isActive,
 
+    isLive,
+    isOnDemand,
+    isMediaReady,
+
     canControl,
     canSelectTracks,
+    canSeek,
+    canSetSpeed,
 
     playbackError: snapshot.error,
     commandError,
@@ -168,6 +202,10 @@ export function usePlayer() {
     selectAudioTrack,
     selectSubtitleTrack,
     disableSubtitles,
+
+    seekAbsolute,
+    seekRelative,
+    setSpeed,
 
     shutdown,
     clearError,

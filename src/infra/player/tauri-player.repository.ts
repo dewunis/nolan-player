@@ -87,6 +87,36 @@ class TauriPlayerRepository implements PlayerRepository {
     });
   }
 
+  seekAbsolute(position: number): Promise<void> {
+    if (!Number.isFinite(position) || position < 0) {
+      return Promise.reject(new Error("Position de lecture invalide."));
+    }
+
+    return this.execute<void>("player_seek_absolute", {
+      position,
+    });
+  }
+
+  seekRelative(offset: number): Promise<void> {
+    if (!Number.isFinite(offset)) {
+      return Promise.reject(new Error("Déplacement temporel invalide."));
+    }
+
+    return this.execute<void>("player_seek_relative", {
+      offset,
+    });
+  }
+
+  setSpeed(speed: number): Promise<void> {
+    if (!Number.isFinite(speed) || speed <= 0) {
+      return Promise.reject(new Error("Vitesse de lecture invalide."));
+    }
+
+    return this.execute<void>("player_set_speed", {
+      speed,
+    });
+  }
+
   getSnapshot(): Promise<PlaybackSnapshot> {
     return this.execute<PlaybackSnapshot>("player_get_snapshot");
   }

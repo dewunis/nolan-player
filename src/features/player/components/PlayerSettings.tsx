@@ -5,8 +5,6 @@ import {
     Settings,
 } from "lucide-react";
 
-import type { MediaTrack } from "@/core/player/types";
-
 import { Button } from "@/components/ui/button";
 
 import {
@@ -20,36 +18,38 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+import type { MediaTrack } from "@/core/player/types";
+
+import { usePlayer } from "../hooks/usePlayer";
 import { usePlayerTracks } from "../hooks/usePlayerTracks";
 import { usePlayerSettingsMenu } from "../hooks/usePlayerSettingsMenu";
 
-import { usePlayerStore } from "../stores/usePlayerStore";
+import type { usePlaybackControls } from "../hooks/usePlaybackControls";
 
 import {
     getTrackLabel,
     getTrackDescription,
 } from "../utils/track-label";
 
-interface PlayerSettingsProps {
-    disabled?: boolean;
+import { PlaybackSpeedMenu } from "./PlaybackSpeedMenu";
 
+interface PlayerSettingsProps {
     variant?: "default" | "overlay";
+    disabled?: boolean;
+    playbackControls?: ReturnType<typeof usePlaybackControls>;
 }
 
 interface TrackItemContentProps {
     track: MediaTrack;
 }
 
-function TrackItemContent({
-    track,
-}: TrackItemContentProps) {
+function TrackItemContent({ track }: TrackItemContentProps) {
+    const label = getTrackLabel(track);
     const description = getTrackDescription(track);
 
     return (
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate text-sm font-medium">
-                {getTrackLabel(track)}
-            </span>
+            <span className="truncate text-sm">{label}</span>
 
             {description && (
                 <span className="truncate text-xs text-muted-foreground">
@@ -61,81 +61,74 @@ function TrackItemContent({
 }
 
 export function PlayerSettings({
-    disabled = false,
     variant = "default",
+    disabled = false,
+    playbackControls,
 }: PlayerSettingsProps) {
+    const player = usePlayer();
+
     const tracks = usePlayerTracks();
 
-    const mediaKey = usePlayerStore((state) => {
-        const media = state.snapshot.media;
-
-        if (!media) {
-            return null;
-        }
-
-        return JSON.stringify([
-            media.playlistId,
-            media.mediaType,
-            media.mediaId,
-        ]);
-    });
-
-    const isOverlay = variant === "overlay";
+    const media = player.media;
 
     const enabled =
         !disabled && tracks.canSelectTracks;
 
+    const mediaKey = media
+        ? JSON.stringify([
+            media.playlistId,
+            media.mediaType,
+            media.mediaId,
+        ])
+        : null;
+
     const menu = usePlayerSettingsMenu({
-        nativeOverlay: isOverlay,
+        nativeOverlay: variant === "overlay",
         enabled,
         mediaKey,
     });
 
-    function handleAudioChange(value: unknown) {
+    const isBusy =
+        menu.opening ||
+        tracks.isSelecting ||
+        playbackControls?.isSubmitting === true;
+
+    const selectedAudioId =
+        tracks.selectedAudioTrack?.id ?? null;
+
+    const selectedSubtitleId =
+        tracks.selectedSubtitleTrack?.id ?? null;
+
+    function handleAudioChange(value: string) {
         const trackId = Number(value);
 
-        if (
-            !Number.isSafeInteger(trackId) ||
-            trackId <= 0
-        ) {
+        if (!Number.isSafeInteger(trackId) || trackId <= 0) {
             return;
         }
 
         void tracks.selectAudio(trackId);
     }
 
-    function handleSubtitleChange(value: unknown) {
+    function handleSubtitleChange(value: string) {
         if (value === "off") {
             void tracks.disableSubtitles();
-
             return;
         }
 
         const trackId = Number(value);
 
-        if (
-            !Number.isSafeInteger(trackId) ||
-            trackId <= 0
-        ) {
+        if (!Number.isSafeInteger(trackId) || trackId <= 0) {
             return;
         }
 
         void tracks.selectSubtitle(trackId);
     }
 
-    function handleOpenChange(open: boolean) {
-        if (open) {
-            tracks.clearError();
-        }
-
-        void menu.onOpenChange(open);
-    }
-
     return (
         <DropdownMenu
-            open={menu.open}
-            onOpenChange={handleOpenChange}
             modal={false}
+            open={menu.open}
+            onOpenChange={menu.onOpenChange}
         >
             <DropdownMenuTrigger
                 disabled={!enabled}
@@ -149,7 +142,7 @@ export function PlayerSettings({
                     />
                 }
             >
-                {menu.opening || tracks.isSelecting ? (
+                {isBusy ? (
                     <LoaderCircle className="size-5 animate-spin" />
                 ) : (
                     <Settings className="size-5" />
@@ -157,37 +150,31 @@ export function PlayerSettings({
             </DropdownMenuTrigger>
 
             <DropdownMenuContent
-                side={isOverlay ? "top" : "bottom"}
+                side={variant === "overlay" ? "top" : "bottom"}
                 align="end"
                 sideOffset={8}
                 className={
-                    isOverlay
-                        ? "w-64 max-w-[calc(100vw_-_16px)] max-h-[calc(100dvh_-_72px)] overflow-y-auto overscroll-contain"
+                    variant === "overlay"
+                        ? "w-64 max-w-[calc(100vw_-_16px)] overflow-y-auto overscroll-contain"
                         : "w-64 max-h-80 overflow-y-auto overscroll-contain"
                 }
             >
-                <DropdownMenuGroup>
-                    <DropdownMenuLabel className="text-sm font-semibold">
-                        Paramètres de lecture
-                    </DropdownMenuLabel>
-                </DropdownMenuGroup>
-
-                <DropdownMenuSeparator />
-
                 {/* Audio tracks */}
                 <DropdownMenuGroup>
-                    <DropdownMenuLabel className="flex items-center gap-2 text-muted-foreground">
-                        <AudioLines className="size-4" />
+                    <DropdownMenuLabel>
+                        <div className="flex items-center gap-2">
+                            <AudioLines className="size-4" />
 
-                        Audio
+                            <span>Audio</span>
+                        </div>
                     </DropdownMenuLabel>
 
-                    {tracks.hasAudioTracks ? (
+                    {tracks.audioTracks.length > 0 ? (
                         <DropdownMenuRadioGroup
                             value={
-                                tracks.selectedAudioId === null
-                                    ? ""
-                                    : String(tracks.selectedAudioId)
+                                selectedAudioId !== null
+                                    ? String(selectedAudioId)
+                                    : ""
                             }
                             onValueChange={handleAudioChange}
                         >
@@ -195,49 +182,45 @@ export function PlayerSettings({
                                 <DropdownMenuRadioItem
                                     key={track.id}
                                     value={String(track.id)}
-                                    disabled={
-                                        !enabled || tracks.isSelecting
-                                    }
+                                    disabled={!enabled || isBusy}
                                     closeOnClick={false}
-                                    className="min-h-9 py-2"
                                 >
                                     <TrackItemContent track={track} />
                                 </DropdownMenuRadioItem>
                             ))}
                         </DropdownMenuRadioGroup>
                     ) : (
-                        <p className="px-2 py-2 text-xs text-muted-foreground">
+                        <div className="px-2 py-1.5 text-xs text-muted-foreground">
                             Aucune piste audio disponible
-                        </p>
+                        </div>
                     )}
                 </DropdownMenuGroup>
 
                 <DropdownMenuSeparator />
 
                 {/* Subtitle tracks */}
+                {/* Subtitle tracks */}
                 <DropdownMenuGroup>
-                    <DropdownMenuLabel className="flex items-center gap-2 text-muted-foreground">
-                        <Captions className="size-4" />
-
-                        Sous-titres
+                    <DropdownMenuLabel>
+                        <div className="flex items-center gap-2">
+                            <Captions className="size-4" />
+                            <span>Sous-titres</span>
+                        </div>
                     </DropdownMenuLabel>
 
-                    {tracks.hasSubtitleTracks ? (
+                    {tracks.subtitleTracks.length > 0 ? (
                         <DropdownMenuRadioGroup
                             value={
-                                tracks.selectedSubtitleId === null
-                                    ? "off"
-                                    : String(tracks.selectedSubtitleId)
+                                selectedSubtitleId !== null
+                                    ? String(selectedSubtitleId)
+                                    : "off"
                             }
                             onValueChange={handleSubtitleChange}
                         >
                             <DropdownMenuRadioItem
                                 value="off"
-                                disabled={
-                                    !enabled || tracks.isSelecting
-                                }
+                                disabled={!enabled || isBusy}
                                 closeOnClick={false}
-                                className="min-h-9"
                             >
                                 Désactivés
                             </DropdownMenuRadioItem>
@@ -246,33 +229,53 @@ export function PlayerSettings({
                                 <DropdownMenuRadioItem
                                     key={track.id}
                                     value={String(track.id)}
-                                    disabled={
-                                        !enabled || tracks.isSelecting
-                                    }
+                                    disabled={!enabled || isBusy}
                                     closeOnClick={false}
-                                    className="min-h-9 py-2"
                                 >
                                     <TrackItemContent track={track} />
                                 </DropdownMenuRadioItem>
                             ))}
                         </DropdownMenuRadioGroup>
                     ) : (
-                        <p className="px-2 py-2 text-xs text-muted-foreground">
+                        <div className="px-2 py-1.5 text-xs text-muted-foreground">
                             Aucun sous-titre disponible
-                        </p>
+                        </div>
                     )}
                 </DropdownMenuGroup>
 
+                {/* Playback speed */}
+                {playbackControls && (
+                    <PlaybackSpeedMenu
+                        controls={playbackControls}
+                        disabled={!enabled || isBusy}
+                    />
+                )}
+
+                {/* Track selection error */}
                 {tracks.error && (
                     <>
                         <DropdownMenuSeparator />
 
-                        <p
+                        <div
                             role="alert"
                             className="px-2 py-1.5 text-xs text-destructive"
                         >
                             {tracks.error}
-                        </p>
+                        </div>
+                    </>
+                )}
+
+                {/* Playback controls error */}
+                {playbackControls?.error && (
+                    <>
+                        <DropdownMenuSeparator />
+
+                        <div
+                            role="alert"
+                            className="px-2 py-1.5 text-xs text-destructive"
+                        >
+                            {playbackControls.error}
+                        </div>
                     </>
                 )}
             </DropdownMenuContent>

@@ -203,6 +203,8 @@ impl PlayerWorker {
     fn execute(context: &MpvContext, command: PlayerCommand) -> Result<(), MpvError> {
         match command {
             PlayerCommand::Load { url } => {
+                context.reset_speed()?;
+
                 context.command(&["set", "pause", "no"])?;
 
                 context.load_file(url.as_str())
@@ -231,6 +233,12 @@ impl PlayerWorker {
             PlayerCommand::SelectSubtitleTrack { track_id } => {
                 context.select_subtitle_track(track_id)
             }
+
+            PlayerCommand::SeekAbsolute { position } => context.seek_absolute(position),
+
+            PlayerCommand::SeekRelative { offset } => context.seek_relative(offset),
+
+            PlayerCommand::SetSpeed { speed } => context.set_speed(speed),
         }
     }
 

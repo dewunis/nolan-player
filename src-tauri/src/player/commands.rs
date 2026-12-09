@@ -91,6 +91,33 @@ pub async fn player_select_subtitle_track(
 }
 
 #[tauri::command]
+pub async fn player_seek_absolute(
+    engine: State<'_, PlaybackEngine>,
+    position: f64,
+) -> Result<(), String> {
+    let engine = engine.inner().clone();
+
+    run_blocking(move || engine.seek_absolute(position)).await
+}
+
+#[tauri::command]
+pub async fn player_seek_relative(
+    engine: State<'_, PlaybackEngine>,
+    offset: f64,
+) -> Result<(), String> {
+    let engine = engine.inner().clone();
+
+    run_blocking(move || engine.seek_relative(offset)).await
+}
+
+#[tauri::command]
+pub async fn player_set_speed(engine: State<'_, PlaybackEngine>, speed: f64) -> Result<(), String> {
+    let engine = engine.inner().clone();
+
+    run_blocking(move || engine.set_speed(speed)).await
+}
+
+#[tauri::command]
 pub fn player_get_snapshot(engine: State<'_, PlaybackEngine>) -> Result<PlaybackSnapshot, String> {
     Ok(engine.snapshot())
 }

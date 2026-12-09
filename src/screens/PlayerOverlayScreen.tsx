@@ -9,17 +9,12 @@ export function PlayerOverlayScreen() {
     usePlayerShortcuts();
 
     useLayoutEffect(() => {
-        document.documentElement.classList.remove("light");
+        const root = document.documentElement;
 
-        document.documentElement.classList.add(
-            "dark",
-            "player-overlay"
-        );
+        root.classList.add("player-overlay");
 
         return () => {
-            document.documentElement.classList.remove(
-                "player-overlay"
-            );
+            root.classList.remove("player-overlay");
         };
     }, []);
 

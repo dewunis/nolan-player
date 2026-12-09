@@ -21,6 +21,12 @@ export interface PlayerRepository {
 
   selectSubtitleTrack(trackId: number | null): Promise<void>;
 
+  seekAbsolute(position: number): Promise<void>;
+
+  seekRelative(offset: number): Promise<void>;
+
+  setSpeed(speed: number): Promise<void>;
+
   getSnapshot(): Promise<PlaybackSnapshot>;
 
   subscribe(listener: PlaybackSnapshotListener): Promise<Unsubscribe>;

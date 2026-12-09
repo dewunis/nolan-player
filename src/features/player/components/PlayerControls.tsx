@@ -1,82 +1,82 @@
 import { useState } from "react";
 
 import {
+    Maximize,
+    Minimize,
     Pause,
+    PictureInPicture2,
     Play,
     RefreshCw,
     Square,
-    PictureInPicture2,
-    Maximize,
-    Minimize,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { Badge } from "@/components/ui/badge";
-
 import { usePlayer } from "../hooks/usePlayer";
+import { usePlaybackControls } from "../hooks/usePlaybackControls";
 
 import { PlayerControlButton } from "./PlayerControlButton";
-import { VolumeControl } from "./VolumeControl";
 import { PlayerSettings } from "./PlayerSettings";
+import { PlayerTimeline } from "./PlayerTimeline";
+import { SeekControls } from "./SeekControls";
+import { VolumeControl } from "./VolumeControl";
 
 interface PlayerControlsProps {
     isLive?: boolean;
     isCurrentMedia?: boolean;
     isLoading?: boolean;
-
     variant?: "default" | "overlay";
-
     isFullscreen?: boolean;
-
-    onReload: () => void;
-    onPictureInPicture?: () => void;
-    onFullscreen?: () => void;
+    onReload: () => void | Promise<void>;
+    onPictureInPicture?: () => void | Promise<void>;
+    onFullscreen?: () => void | Promise<void>;
 }
 
 export function PlayerControls({
     isLive = false,
     isCurrentMedia = true,
     isLoading = false,
-
     variant = "default",
-
     isFullscreen = false,
-
     onReload,
     onPictureInPicture,
     onFullscreen,
 }: PlayerControlsProps) {
     const player = usePlayer();
 
+    const playbackControls = usePlaybackControls();
+
     const [isExecuting, setIsExecuting] = useState(false);
 
-    const isOverlay = variant === "overlay";
+    const loading =
+        isLoading ||
+        (isCurrentMedia && player.isLoading);
+
+    const needsReload =
+        !isCurrentMedia ||
+        player.status === "idle" ||
+        player.status === "stopped" ||
+        player.status === "ended" ||
+        player.status === "error";
 
     const canControl =
         player.canControl &&
         isCurrentMedia &&
-        !isLoading &&
+        !loading &&
         !isExecuting;
 
     const canReload =
         player.connected &&
-        !isLoading &&
+        !loading &&
         !isExecuting;
 
-    const needsReload =
-        !isCurrentMedia ||
-        player.status === "stopped" ||
-        player.status === "ended" ||
-        player.status === "error" ||
-        player.status === "idle";
-
-    const showPlayIcon =
-        player.snapshot.paused ||
-        needsReload;
+    const showTimeline =
+        isCurrentMedia &&
+        !isLive &&
+        playbackControls.hasTimeline;
 
     async function execute(
-        operation: () => Promise<void>,
+        operation: () => void | Promise<void>,
     ) {
         if (isExecuting) {
             return;
@@ -87,123 +87,157 @@ export function PlayerControls({
         try {
             await operation();
         } catch {
-            // Errors are exposed by usePlayer.
+            // Player command errors are handled by usePlayer.
         } finally {
             setIsExecuting(false);
         }
     }
 
-    function handlePlayback() {
+    function handlePlayPause() {
         if (needsReload) {
-            onReload();
-
+            void execute(onReload);
             return;
         }
 
         void execute(player.togglePlay);
     }
 
+    function handleStop() {
+        void execute(player.stop);
+    }
+
+    function handleReload() {
+        void execute(onReload);
+    }
+
     return (
         <div
             className={cn(
-                "flex h-full w-full min-w-0 items-center justify-between gap-2 px-2",
-                isOverlay
-                    ? "bg-transparent text-white"
-                    : "rounded-xl border bg-card",
+                "flex h-full w-full min-w-0 flex-col justify-center",
+                showTimeline && "gap-2",
             )}
         >
-            {/* Playback controls */}
-            <div className="flex shrink-0 items-center gap-0.5">
-                <PlayerControlButton
-                    icon={showPlayIcon ? Play : Pause}
-                    label={showPlayIcon ? "Lire" : "Pause"}
-                    disabled={
-                        needsReload
-                            ? !canReload
-                            : !canControl
-                    }
-                    onClick={handlePlayback}
-                />
-
-                <PlayerControlButton
-                    icon={Square}
-                    label="Arrêter"
-                    disabled={!canControl}
-                    onClick={() => {
-                        void execute(player.stop);
-                    }}
-                />
-
-                <PlayerControlButton
-                    icon={RefreshCw}
-                    label="Recharger"
-                    disabled={!canReload}
-                    onClick={onReload}
-                />
-            </div>
-
-            {/* Volume controls */}
-            <div className="flex min-w-0 flex-1 items-center justify-center">
-                <VolumeControl
-                    volume={player.volume ?? 100}
-                    muted={player.muted ?? false}
-                    disabled={
-                        !player.connected ||
-                        !player.snapshot.initialized ||
-                        !isCurrentMedia ||
-                        isLoading
-                    }
-                    onVolumeChange={player.setVolume}
-                    onMuteChange={player.setMute}
-                />
-            </div>
-
-            {/* Display controls */}
-            <div className="flex shrink-0 items-center gap-1">
-                {isLive && (
-                    <Badge
-                        variant="secondary"
-                        className="gap-1.5 bg-white/10 text-white"
-                    >
-                        <span className="size-2 rounded-full bg-red-500" />
-
-                        LIVE
-                    </Badge>
-                )}
-
-                <PlayerSettings
-                    variant={variant}
+            {showTimeline && (
+                <PlayerTimeline
+                    controls={playbackControls}
                     disabled={!canControl}
                 />
+            )}
 
-                {onPictureInPicture && (
-                    <PlayerControlButton
-                        icon={PictureInPicture2}
-                        label="Mini-lecteur"
-                        disabled={!canControl}
-                        onClick={onPictureInPicture}
-                    />
-                )}
-
-                {onFullscreen && (
+            <div className="flex w-full min-w-0 shrink-0 items-center justify-between gap-2">
+                {/* Playback controls */}
+                <div className="flex shrink-0 items-center gap-1">
                     <PlayerControlButton
                         icon={
-                            isFullscreen
-                                ? Minimize
-                                : Maximize
+                            !needsReload && player.isPlaying
+                                ? Pause
+                                : Play
                         }
                         label={
-                            isFullscreen
-                                ? "Quitter le plein écran"
-                                : "Plein écran"
+                            !needsReload && player.isPlaying
+                                ? "Mettre en pause"
+                                : "Lire"
                         }
                         disabled={
-                            !isFullscreen &&
-                            !canControl
+                            needsReload
+                                ? !canReload
+                                : !canControl
                         }
-                        onClick={onFullscreen}
+                        onClick={handlePlayPause}
                     />
-                )}
+
+                    <PlayerControlButton
+                        icon={Square}
+                        label="Arrêter la lecture"
+                        disabled={!canControl}
+                        onClick={handleStop}
+                    />
+
+                    <PlayerControlButton
+                        icon={RefreshCw}
+                        label="Recharger le média"
+                        disabled={!canReload}
+                        onClick={handleReload}
+                    />
+
+                    {isCurrentMedia && !isLive && (
+                        <SeekControls
+                            controls={playbackControls}
+                            disabled={!canControl}
+                        />
+                    )}
+                </div>
+
+                {/* Volume */}
+                <div
+                    className={cn(
+                        "flex min-w-0 items-center justify-center",
+                        variant === "overlay"
+                            ? "w-[20%]"
+                            : "w-[28%]",
+                    )}
+                >
+                    <VolumeControl
+                        volume={player.volume ?? 100}
+                        muted={player.muted ?? false}
+                        disabled={!canControl}
+                        onVolumeChange={player.setVolume}
+                        onMuteChange={player.setMute}
+                    />
+                </div>
+
+                {/* Additional controls */}
+                <div className="flex shrink-0 items-center gap-1">
+                    {isLive && (
+                        <div className="mr-1 flex items-center gap-1.5 rounded-md bg-red-500/10 px-2 py-1">
+                            <span className="size-1.5 rounded-full bg-red-500" />
+
+                            <span className="text-xs font-semibold text-red-500">
+                                LIVE
+                            </span>
+                        </div>
+                    )}
+
+                    <PlayerSettings
+                        variant={variant}
+                        disabled={!canControl}
+                        playbackControls={
+                            isCurrentMedia && !isLive
+                                ? playbackControls
+                                : undefined
+                        }
+                    />
+
+                    {onPictureInPicture && (
+                        <PlayerControlButton
+                            icon={PictureInPicture2}
+                            label="Image dans l'image"
+                            disabled={!canControl}
+                            onClick={() => {
+                                void execute(onPictureInPicture);
+                            }}
+                        />
+                    )}
+
+                    {onFullscreen && (
+                        <PlayerControlButton
+                            icon={
+                                isFullscreen
+                                    ? Minimize
+                                    : Maximize
+                            }
+                            label={
+                                isFullscreen
+                                    ? "Quitter le plein écran"
+                                    : "Plein écran"
+                            }
+                            disabled={!canControl}
+                            onClick={() => {
+                                void execute(onFullscreen);
+                            }}
+                        />
+                    )}
+                </div>
             </div>
         </div>
     );

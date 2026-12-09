@@ -17,11 +17,10 @@ use crate::player::{
 
 use super::{
     OVERLAY_LABEL,
+    layout::overlay_height,
     visibility::{CursorPosition, OverlayVisibility},
 };
 
-const OVERLAY_HEIGHT: f64 = 58.0;
-const OVERLAY_MENU_HEIGHT: f64 = 340.0;
 const OVERLAY_MENU_MIN_HEIGHT: f64 = 140.0;
 const OVERLAY_MARGIN: f64 = 12.0;
 
@@ -110,9 +109,6 @@ fn set_menu_open(overlay: &WebviewWindow, open: bool) -> Result<(), String> {
         return Err("Le média n'est pas prêt.".into());
     }
 
-    // Settings are available independently of
-    // the number of audio and subtitle tracks.
-
     visibility.set_menu_open(true);
 
     if let Err(error) = synchronize(&main, true) {
@@ -194,8 +190,7 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
 
     let snapshot = engine.snapshot();
 
-    // Menu availability depends on playback status,
-    // not on the number of available media tracks.
+    // Settings availability depends on playback status.
     let menu_available =
         snapshot.initialized && snapshot.media.is_some() && can_open_settings(snapshot.status);
 
@@ -221,7 +216,12 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
         return Ok(());
     }
 
-    let minimum_menu_height = (OVERLAY_MENU_MIN_HEIGHT * scale).round() as i32;
+    // Reserve enough space for both the control bar
+    // and the settings menu.
+    let base_height = overlay_height(&snapshot, false);
+
+    let minimum_menu_height =
+        ((OVERLAY_MENU_MIN_HEIGHT + base_height - 58.0) * scale).round() as i32;
 
     if visibility.is_menu_open() && available_height < minimum_menu_height {
         dismiss_menu(window, &visibility);
@@ -247,11 +247,9 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
         return Ok(());
     }
 
-    let logical_height = if visibility.is_menu_open() {
-        OVERLAY_MENU_HEIGHT
-    } else {
-        OVERLAY_HEIGHT
-    };
+    // Dynamic height according to the current media
+    // and the settings menu state.
+    let logical_height = overlay_height(&snapshot, visibility.is_menu_open());
 
     let height = (logical_height * scale).round() as i32;
 

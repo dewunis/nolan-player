@@ -1,3 +1,6 @@
+use super::playback_controls::validate_playback_command;
+use reqwest::Url;
+use sqlx::SqlitePool;
 use std::{
     path::PathBuf,
     sync::{
@@ -7,9 +10,6 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-
-use reqwest::Url;
-use sqlx::SqlitePool;
 use tokio::sync::{broadcast, watch};
 
 use crate::player::{
@@ -292,6 +292,40 @@ impl PlaybackEngine {
 
     pub fn select_subtitle_track(&self, track_id: Option<i64>) -> Result<(), String> {
         self.send_track_command(PlayerCommand::SelectSubtitleTrack { track_id })
+    }
+
+    pub fn seek_absolute(&self, position: f64) -> Result<(), String> {
+        self.send_playback_command(PlayerCommand::SeekAbsolute { position })
+    }
+
+    pub fn seek_relative(&self, offset: f64) -> Result<(), String> {
+        self.send_playback_command(PlayerCommand::SeekRelative { offset })
+    }
+
+    pub fn set_speed(&self, speed: f64) -> Result<(), String> {
+        self.send_playback_command(PlayerCommand::SetSpeed { speed })
+    }
+
+    fn send_playback_command(&self, command: PlayerCommand) -> Result<(), String> {
+        let worker = self
+            .inner
+            .worker
+            .lock()
+            .map_err(|_| "Le moteur vidéo est indisponible.".to_string())?;
+
+        let worker = worker
+            .as_ref()
+            .ok_or_else(|| "Aucune session de lecture active.".to_string())?;
+
+        if !worker.is_running() {
+            return Err("Le lecteur est arrêté.".into());
+        }
+
+        let state = self.inner.shared.lock();
+
+        let command = validate_playback_command(state.machine.snapshot(), command)?;
+
+        worker.send(command)
     }
 
     fn send_track_command(&self, command: PlayerCommand) -> Result<(), String> {

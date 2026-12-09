@@ -6,6 +6,8 @@ pub enum PlayerInteraction {
     ToggleFullscreen,
     ExitFullscreen,
     TogglePip,
+    SeekBackward,
+    SeekForward,
 }
 
 impl PlayerInteraction {
@@ -17,6 +19,10 @@ impl PlayerInteraction {
                 "exit-fullscreen" => Some(Self::ExitFullscreen),
 
                 "toggle-pip" => Some(Self::TogglePip),
+
+                "seek-backward" => Some(Self::SeekBackward),
+
+                "seek-forward" => Some(Self::SeekForward),
 
                 _ => None,
             },
@@ -37,7 +43,7 @@ mod tests {
     #[test]
     fn parse_toggle_fullscreen() {
         assert_eq!(
-            PlayerInteraction::from_args(&args(&["nolan-player", "toggle-fullscreen",])),
+            PlayerInteraction::from_args(&args(&["nolan-player", "toggle-fullscreen",]),),
             Some(PlayerInteraction::ToggleFullscreen)
         );
     }
@@ -45,7 +51,7 @@ mod tests {
     #[test]
     fn parse_exit_fullscreen() {
         assert_eq!(
-            PlayerInteraction::from_args(&args(&["nolan-player", "exit-fullscreen",])),
+            PlayerInteraction::from_args(&args(&["nolan-player", "exit-fullscreen",]),),
             Some(PlayerInteraction::ExitFullscreen)
         );
     }
@@ -53,15 +59,31 @@ mod tests {
     #[test]
     fn parse_toggle_pip() {
         assert_eq!(
-            PlayerInteraction::from_args(&args(&["nolan-player", "toggle-pip",])),
+            PlayerInteraction::from_args(&args(&["nolan-player", "toggle-pip",]),),
             Some(PlayerInteraction::TogglePip)
+        );
+    }
+
+    #[test]
+    fn parse_seek_backward() {
+        assert_eq!(
+            PlayerInteraction::from_args(&args(&["nolan-player", "seek-backward",]),),
+            Some(PlayerInteraction::SeekBackward)
+        );
+    }
+
+    #[test]
+    fn parse_seek_forward() {
+        assert_eq!(
+            PlayerInteraction::from_args(&args(&["nolan-player", "seek-forward",]),),
+            Some(PlayerInteraction::SeekForward)
         );
     }
 
     #[test]
     fn reject_unknown_namespace() {
         assert_eq!(
-            PlayerInteraction::from_args(&args(&["unknown", "toggle-fullscreen",])),
+            PlayerInteraction::from_args(&args(&["unknown", "toggle-fullscreen",]),),
             None
         );
     }
@@ -69,7 +91,7 @@ mod tests {
     #[test]
     fn reject_unknown_action() {
         assert_eq!(
-            PlayerInteraction::from_args(&args(&["nolan-player", "unknown",])),
+            PlayerInteraction::from_args(&args(&["nolan-player", "unknown",]),),
             None
         );
     }
@@ -79,7 +101,12 @@ mod tests {
         assert_eq!(PlayerInteraction::from_args(&[]), None);
 
         assert_eq!(
-            PlayerInteraction::from_args(&args(&["nolan-player",])),
+            PlayerInteraction::from_args(&args(&["nolan-player"]),),
+            None
+        );
+
+        assert_eq!(
+            PlayerInteraction::from_args(&args(&["nolan-player", "seek-forward", "unexpected",]),),
             None
         );
     }

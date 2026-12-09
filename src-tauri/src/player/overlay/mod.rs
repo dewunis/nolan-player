@@ -1,5 +1,6 @@
 pub mod commands;
 mod visibility;
+mod layout;
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
