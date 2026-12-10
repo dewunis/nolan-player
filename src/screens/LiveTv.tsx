@@ -32,7 +32,7 @@ function LiveTV() {
                 <Empty>
                     <EmptyHeader>
                         <EmptyMedia variant="icon">
-                            <Icon icon={ListVideo} />
+                            <Icon icon={ListVideo} className="size-7" />
                         </EmptyMedia>
 
                         <EmptyTitle>
@@ -40,8 +40,7 @@ function LiveTV() {
                         </EmptyTitle>
 
                         <EmptyDescription>
-                            Sélectionnez une liste de lecture
-                            pour accéder à vos chaînes.
+                            Choisissez une playlist.
                         </EmptyDescription>
                     </EmptyHeader>
 

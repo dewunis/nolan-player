@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock, Tv } from "lucide-react";
+import { Tv } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -26,12 +26,14 @@ import {
 
 import { usePlaylistStore } from "@/features/playlists";
 import { FavoriteButton } from "@/features/favorites";
+import { usePreferencesStore } from "@/features/settings";
 import { fullscreenService } from "@/infra/player/tauri-fullscreen.service";
 
 import { useLivePlayback } from "../hooks/useLivePlayback";
 
 import { ChannelLogo } from "./ChannelLogo";
 import { LivePlaybackStatus } from "./LivePlaybackStatus";
+import { ChannelEpg } from "./ChannelEpg";
 
 interface ChannelPreviewProps {
     channel: CatalogItem | null;
@@ -47,7 +49,7 @@ function EmptyChannelPreview() {
             <Empty>
                 <EmptyHeader>
                     <EmptyMedia variant="icon">
-                        <Icon icon={Tv} />
+                        <Icon icon={Tv} className="size-7" />
                     </EmptyMedia>
 
                     <EmptyTitle>
@@ -55,7 +57,7 @@ function EmptyChannelPreview() {
                     </EmptyTitle>
 
                     <EmptyDescription>
-                        Sélectionnez une chaîne pour commencer à regarder.
+                        Choisissez une chaîne.
                     </EmptyDescription>
                 </EmptyHeader>
             </Empty>
@@ -71,6 +73,9 @@ function SelectedChannelPreview({
     );
 
     const [surfaceReady, setSurfaceReady] = useState(false);
+    const liveStreamFormat = usePreferencesStore(
+        (state) => state.liveStreamFormat,
+    );
 
     const fullscreen = useFullscreen();
 
@@ -78,7 +83,7 @@ function SelectedChannelPreview({
         playlistId,
         channel,
         surfaceReady,
-        streamFormat: "ts",
+        streamFormat: liveStreamFormat,
     });
 
     const overlay = usePlayerOverlay({
@@ -126,7 +131,7 @@ function SelectedChannelPreview({
                 {/* Video area */}
                 <div
                     className={cn(
-                        "flex min-h-0 min-w-0 flex-1 items-center justify-center",
+                        "flex min-h-0 min-w-0 flex-[3] items-center justify-center",
                         !fullscreen.isFullscreen && "@container/player"
                     )}
                 >
@@ -135,7 +140,7 @@ function SelectedChannelPreview({
                         className={
                             fullscreen.isFullscreen
                                 ? "h-full w-full aspect-auto rounded-none"
-                                : "aspect-video w-full max-h-full rounded-xl"
+                                : "h-full w-full aspect-auto rounded-xl"
                         }
                         onReadyChange={setSurfaceReady}
                     />
@@ -160,7 +165,7 @@ function SelectedChannelPreview({
                 {/* Channel details */}
                 <div
                     className={cn(
-                        "flex shrink-0 flex-col gap-4",
+                        "flex min-h-0 max-h-[40%] shrink-0 flex-col gap-4 overflow-y-auto overscroll-contain pr-1 [scrollbar-gutter:stable] [&>*]:shrink-0",
                         fullscreen.isFullscreen && "hidden"
                     )}
                 >
@@ -175,6 +180,8 @@ function SelectedChannelPreview({
                         error={playback.error}
                         onRetry={playback.retry}
                     />
+
+                    <ChannelEpg channel={channel} />
 
                     <div className="flex min-w-0 items-center gap-4 rounded-xl border bg-card p-4">
                         <ChannelLogo
@@ -194,19 +201,6 @@ function SelectedChannelPreview({
                                     Live TV
                                 </Badge>
 
-                                {channel.tvArchive && (
-                                    <Badge variant="outline">
-                                        <Icon
-                                            icon={Clock}
-                                            className="size-3"
-                                        />
-
-                                        Catch-up
-
-                                        {channel.tvArchiveDuration > 0 &&
-                                            ` · ${channel.tvArchiveDuration} j`}
-                                    </Badge>
-                                )}
                             </div>
                         </div>
                         <FavoriteButton mediaType="live" mediaId={channel.id} />

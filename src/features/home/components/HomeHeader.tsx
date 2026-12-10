@@ -1,6 +1,5 @@
 import { Clock } from "@/components/common/Clock";
 import { Logo } from "@/components/common/Logo";
-import { SearchInput } from "@/components/common/SearchInput";
 import { Separator } from "@base-ui/react/separator";
 import { HomeHeaderActions } from "./HomeHeaderActions";
 
@@ -29,7 +28,6 @@ function HomeHeader({
             </div>
 
             <div className="flex items-center gap-x-4">
-                <SearchInput containerClassName="w-64" />
                 <HomeHeaderActions
                     isRefreshing={isRefreshing}
                     onRefresh={onRefresh}

@@ -34,7 +34,7 @@ export function Series() {
                     </h2>
 
                     <p className="text-sm text-muted-foreground">
-                        Sélectionnez une playlist pour accéder aux séries.
+                        Choisissez une playlist.
                     </p>
                 </div>
             </div>

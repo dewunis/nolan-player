@@ -34,7 +34,7 @@ export function Movies() {
                     </h2>
 
                     <p className="text-sm text-muted-foreground">
-                        Sélectionnez une playlist pour accéder aux films.
+                        Choisissez une playlist.
                     </p>
                 </div>
             </div>

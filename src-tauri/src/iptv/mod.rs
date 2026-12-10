@@ -5,6 +5,7 @@ pub mod catalog_service;
 pub mod client;
 pub mod commands;
 pub mod deserializers;
+pub mod epg;
 pub mod models;
 pub mod movies;
 pub mod queries;

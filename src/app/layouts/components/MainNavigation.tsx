@@ -57,21 +57,21 @@ function MainNavigation() {
             className="shrink-0"
         >
             <TabsList className="
-                group-data-horizontal/tabs:h-12
-                gap-1 p-1.5
+                group-data-horizontal/tabs:h-10
+                gap-1 p-1
             ">
                 {navigationItems.map((item) => (
                     <TabsTrigger
                         key={item.path}
                         value={item.path}
                         className="
-                            h-full min-w-32
-                            gap-2 px-5
+                            h-full min-w-28
+                            gap-2 px-4
                         "
                     >
                         <Icon
                             icon={item.icon}
-                            className="size-5"
+                            className="size-4"
                         />
 
                         {item.label}

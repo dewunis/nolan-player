@@ -96,7 +96,7 @@ export function VodPosterCard({
                 {showHistoryAction && mediaType && <HistoryRemoveButton mediaType={mediaType} mediaId={item.id} className="absolute right-2 bottom-2 z-10 bg-background/80" />}
 
                 {hasRating && (
-                    <div className="absolute top-2 left-2 flex items-center gap-1 rounded-md bg-black/75 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">
+                    <div className="pointer-events-none absolute top-2 left-2 flex items-center gap-1 rounded-md bg-black/75 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">
                         <Star className="size-3 fill-amber-400 text-amber-400" />
 
                         <span className="tabular-nums">
@@ -107,7 +107,7 @@ export function VodPosterCard({
 
                 <div
                     className={cn(
-                        "absolute inset-0 flex items-center justify-center",
+                        "pointer-events-none absolute inset-0 flex items-center justify-center",
                         "bg-black/30 opacity-0 transition-opacity duration-200",
                         "group-hover:opacity-100 group-focus-visible:opacity-100",
                     )}

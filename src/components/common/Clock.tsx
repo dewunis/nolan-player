@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { usePreferencesStore } from "@/features/settings";
 
 function Clock() {
     const [now, setNow] = useState(() => new Date());
+    const timeFormat = usePreferencesStore((state) => state.timeFormat);
 
     useEffect(() => {
         const interval = setInterval(() => {
@@ -14,7 +16,7 @@ function Clock() {
     const time = new Intl.DateTimeFormat("en-US", {
         hour: "2-digit",
         minute: "2-digit",
-        hour12: true,
+        hour12: timeFormat === "12h",
     }).format(now);
 
     const date = new Intl.DateTimeFormat("fr-FR", {

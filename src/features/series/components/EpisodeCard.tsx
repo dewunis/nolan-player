@@ -78,8 +78,10 @@ export function EpisodeCard({
             aria-pressed={selected}
             aria-label={`${label} — ${episode.title}`}
             title={episode.title}
-            onClick={() => onSelect(episode)}
-            onDoubleClick={() => onPlay?.(episode)}
+            onClick={() => {
+                onSelect(episode);
+                onPlay?.(episode);
+            }}
             className={cn(
                 "group flex w-full min-w-0 flex-col gap-3",
                 "rounded-xl text-left outline-none",

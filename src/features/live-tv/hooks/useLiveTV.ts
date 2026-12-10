@@ -27,11 +27,13 @@ function useLiveTV() {
     return value === "recent" || value === "favorites" ? value : null;
   });
 
+  const specialParam = searchParams.get("special");
+
   useEffect(() => {
-    const value = searchParams.get("special");
+    const value = specialParam;
     setSelectedSpecialCategory(value === "recent" || value === "favorites" ? value : null);
     setSelectedCategoryId(null);
-  }, [searchParams]);
+  }, [specialParam]);
 
   const categoriesQuery = useCategories("live");
   const activityCounts = useActivityCounts();
@@ -81,7 +83,7 @@ function useLiveTV() {
 
     channelsLoading: catalogQuery.isLoading,
     channelsError: catalogQuery.error,
-    retryChannels: catalogQuery.refetch,
+    retryChannels: catalogQuery.retry,
 
     isSearching: catalogQuery.isSearching,
     isFetchingNextPage: catalogQuery.isFetchingNextPage,

@@ -32,14 +32,12 @@ pub const MPV_END_FILE_REASON_REDIRECT: c_int = 5;
 
 pub const MPV_FORMAT_NONE: c_int = 0;
 pub const MPV_FORMAT_STRING: c_int = 1;
-pub const MPV_FORMAT_OSD_STRING: c_int = 2;
 pub const MPV_FORMAT_FLAG: c_int = 3;
 pub const MPV_FORMAT_INT64: c_int = 4;
 pub const MPV_FORMAT_DOUBLE: c_int = 5;
 pub const MPV_FORMAT_NODE: c_int = 6;
 pub const MPV_FORMAT_NODE_ARRAY: c_int = 7;
 pub const MPV_FORMAT_NODE_MAP: c_int = 8;
-pub const MPV_FORMAT_BYTE_ARRAY: c_int = 9;
 
 // Node structures
 
@@ -127,8 +125,6 @@ pub type MpvClientApiVersion = unsafe extern "C" fn() -> c_ulong;
 pub type MpvWaitEvent =
     unsafe extern "C" fn(ctx: *mut MpvHandle, timeout: c_double) -> *mut MpvEvent;
 
-pub type MpvWakeup = unsafe extern "C" fn(ctx: *mut MpvHandle);
-
 // Property observation functions
 
 pub type MpvObserveProperty = unsafe extern "C" fn(
@@ -137,9 +133,6 @@ pub type MpvObserveProperty = unsafe extern "C" fn(
     name: *const c_char,
     format: c_int,
 ) -> c_int;
-
-pub type MpvUnobserveProperty =
-    unsafe extern "C" fn(ctx: *mut MpvHandle, reply_userdata: u64) -> c_int;
 
 #[cfg(test)]
 mod tests {

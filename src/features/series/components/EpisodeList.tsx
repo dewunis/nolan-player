@@ -123,8 +123,7 @@ export function EpisodeList({
                         </p>
 
                         <p className="text-xs text-muted-foreground">
-                            Le fournisseur ne propose aucun épisode
-                            pour cette saison.
+                            Essayez une autre saison.
                         </p>
                     </div>
                 </div>

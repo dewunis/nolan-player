@@ -1,4 +1,4 @@
-import { ListVideo, History, Heart, Settings } from "lucide-react";
+import { ListVideo, Search, Heart, Settings } from "lucide-react";
 
 import tv from "@/assets/tv.png";
 import popcorn from "@/assets/popcorn.png";
@@ -36,16 +36,16 @@ export const HOME_MEDIA_ITEMS = [
 
 export const HOME_QUICK_ACTIONS = [
   {
+    id: "search",
+    title: "Rechercher",
+    icon: Search,
+    to: "/search",
+  },
+  {
     id: "playlists",
     title: "Listes de lecture",
     icon: ListVideo,
     to: "/playlists",
-  },
-  {
-    id: "catch-up",
-    title: "Catch-up",
-    icon: History,
-    to: "/catch-up",
   },
   {
     id: "favorites",

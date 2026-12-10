@@ -36,11 +36,13 @@ export function useVodCatalog(mediaType: VodMediaType) {
     return value === "recent" || value === "favorites" ? value : null;
   });
 
+  const specialParam = searchParams.get("special");
+
   useEffect(() => {
-    const value = searchParams.get("special");
+    const value = specialParam;
     setSelectedSpecialCategory(value === "recent" || value === "favorites" ? value : null);
     setSelectedCategoryId(null);
-  }, [searchParams]);
+  }, [specialParam]);
 
   const [sort, setSort] = useState<VodSortOrder>(VOD_DEFAULT_SORT);
 

@@ -13,6 +13,8 @@ import { LiveTV } from "@/screens/LiveTV";
 import { Movies } from "@/screens/Movies";
 import { Series } from "@/screens/Series";
 import { Favorites } from "@/screens/Favorites";
+import { Settings } from "@/screens/Settings";
+import { Search } from "@/screens/Search";
 
 function AppRouter() {
     return (
@@ -25,6 +27,8 @@ function AppRouter() {
                     path="playlists"
                     element={<Playlists />}
                 />
+
+                <Route path="settings" element={<Settings />} />
             </Route>
 
             {/* Main Layout */}
@@ -45,6 +49,8 @@ function AppRouter() {
                 />
 
                 <Route path="favorites" element={<Favorites />} />
+
+                <Route path="search" element={<Search />} />
             </Route>
 
             {/* Fallback */}

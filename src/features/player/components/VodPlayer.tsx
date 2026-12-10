@@ -49,14 +49,14 @@ export function VodPlayer({ request, title, subtitle, initialPosition = 0, onBac
   const isFullscreen = fullscreen.isFullscreen;
   const isTransitioning = transitioning || fullscreen.isPending || pip.isPending;
   const error = playback.error ?? transitionError ?? fullscreen.error ?? pip.error ?? null;
-  const showFallbackControls = !pip.isActive && (Boolean(overlay.error) || !playback.isCurrentMedia);
+  const showFallbackControls = !pip.isActive && Boolean(overlay.error);
 
   return <div className={cn("flex h-full min-h-0 min-w-0 flex-col overflow-hidden", isFullscreen ? "bg-black" : "bg-background")}>
     {!isFullscreen && <VodPlayerHeader title={title} subtitle={subtitle} disabled={!playback.isCurrentMedia || playback.isLoading || isTransitioning || pip.isActive} canPrevious={canPrevious} canNext={canNext} onPrevious={onPrevious} onNext={onNext} onBack={handleBack} onFullscreen={handleFullscreen} />}
     <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", isFullscreen ? "gap-0" : "gap-3 p-4")}>
       <div className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center"><NativeVideoSurface enabled className={cn("h-full w-full aspect-auto", isFullscreen ? "rounded-none" : "rounded-xl")} onReadyChange={setSurfaceReady} /></div>
       {showFallbackControls && <div className="shrink-0 rounded-xl border bg-card p-3"><PlayerControls isLive={false} isCurrentMedia={playback.isCurrentMedia} isLoading={playback.isLoading || isTransitioning} isFullscreen={isFullscreen} onReload={playback.retry} onPictureInPicture={handlePictureInPicture} onFullscreen={handleFullscreen} /></div>}
-      {!isFullscreen && <VodPlaybackStatus isLoading={playback.isLoading} isBuffering={playback.isBuffering} isPaused={playback.isPaused} isEnded={playback.isEnded} error={error} onRetry={playback.retry} />}
+      {!isFullscreen && <div className="h-12 shrink-0 overflow-y-auto" aria-live="polite"><VodPlaybackStatus isLoading={playback.isLoading} isBuffering={playback.isBuffering} isPaused={playback.isPaused} isEnded={playback.isEnded} error={error} onRetry={playback.retry} /></div>}
     </div>
   </div>;
 }

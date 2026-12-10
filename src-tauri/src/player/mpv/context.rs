@@ -144,13 +144,6 @@ impl MpvContext {
         Ok(())
     }
 
-    pub fn unobserve_property(&self, property: MpvProperty) -> Result<(), MpvError> {
-        let result =
-            unsafe { (self.library.unobserve_property)(self.handle.as_ptr(), property.id()) };
-
-        self.library.check_error(result)
-    }
-
     pub fn wait_event(&mut self, timeout: Duration) -> MpvEvent {
         let event =
             unsafe { (self.library.wait_event)(self.handle.as_ptr(), timeout.as_secs_f64()) };
@@ -291,11 +284,6 @@ impl MpvContext {
         MpvEvent::PropertyChange { property, value }
     }
 
-    pub fn wakeup(&self) {
-        unsafe {
-            (self.library.wakeup)(self.handle.as_ptr());
-        }
-    }
 }
 
 impl Drop for MpvContext {

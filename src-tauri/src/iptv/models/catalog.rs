@@ -24,7 +24,4 @@ impl Catalog {
         self.channels.len() + self.movies.len() + self.series.len()
     }
 
-    pub fn total_categories(&self) -> usize {
-        self.live_categories.len() + self.movie_categories.len() + self.series_categories.len()
-    }
 }

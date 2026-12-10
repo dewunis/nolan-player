@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 
 import {
     LayoutGrid,
-    Search,
     FolderOpen,
     History,
     Heart,
@@ -10,7 +9,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/common/SearchInput";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { Icon } from "@/components/common/Icon";
@@ -180,27 +179,14 @@ function CategorySidebar({
                     Catégories
                 </h2>
 
-                <div className="relative">
-                    <Icon
-                        icon={Search}
-                        className="
-              pointer-events-none absolute
-              top-1/2 left-3 size-4
-              -translate-y-1/2
-              text-muted-foreground
-            "
-                    />
-
-                    <Input
-                        value={search}
-                        onChange={(event) =>
-                            setSearch(event.target.value)
-                        }
-                        placeholder="Rechercher..."
-                        aria-label="Rechercher une catégorie"
-                        className="h-10 pl-9"
-                    />
-                </div>
+                <SearchInput
+                    value={search}
+                    onChange={(event) =>
+                        setSearch(event.target.value)
+                    }
+                    placeholder="Rechercher..."
+                    aria-label="Rechercher une catégorie"
+                />
 
                 <div className="flex flex-col gap-1">
                     {recentCategory &&

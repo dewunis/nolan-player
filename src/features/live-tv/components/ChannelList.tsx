@@ -158,7 +158,7 @@ function ChannelList({
                         <Empty>
                             <EmptyHeader>
                                 <EmptyMedia variant="icon">
-                                    <Icon className="size-6" icon={SearchX} />
+                                    <Icon className="size-7" icon={SearchX} />
                                 </EmptyMedia>
 
                                 <EmptyTitle>
@@ -166,7 +166,7 @@ function ChannelList({
                                 </EmptyTitle>
 
                                 <EmptyDescription>
-                                    Aucun résultat disponible.
+                                    Modifiez vos filtres.
                                 </EmptyDescription>
                             </EmptyHeader>
                         </Empty>

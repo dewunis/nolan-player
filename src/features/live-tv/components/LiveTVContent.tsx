@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useSearchParams } from "react-router";
+import { useCatalogNavigation } from "@/features/iptv/hooks/useCatalogNavigation";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 import {
@@ -18,8 +18,9 @@ import { ChannelPreview } from "./ChannelPreview";
 
 export function LiveTVContent() {
     const liveTV = useLiveTV();
+  const navigation = useCatalogNavigation("live", liveTV.channels);
+  const handledNavigation = useRef<string | null>(null);
     const history = useHistoryMutation();
-    const [searchParams] = useSearchParams();
 
     const { isFullscreen } = useFullscreen();
 
@@ -44,10 +45,10 @@ export function LiveTVContent() {
     }
 
     useEffect(() => {
-        const mediaId = Number(searchParams.get("mediaId"));
-        const channel = liveTV.channels.find((item) => item.id === mediaId);
-        if (channel && liveTV.selectedChannel?.id !== channel.id) liveTV.selectChannel(channel);
-    }, [liveTV.channels, liveTV.selectChannel, liveTV.selectedChannel?.id, searchParams]);
+        if (!navigation.item || handledNavigation.current === navigation.navigationKey) return;
+        handledNavigation.current = navigation.navigationKey;
+        liveTV.selectChannel(navigation.item);
+    }, [navigation.item, navigation.navigationKey, liveTV.selectChannel]);
 
     return (
         <div

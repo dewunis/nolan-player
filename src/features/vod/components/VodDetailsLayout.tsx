@@ -37,7 +37,7 @@ export function VodDetailsLayout({
                         <Button
                             variant="ghost"
                             onClick={onBack}
-                            className="gap-2"
+                            className="gap-2 hover:bg-transparent"
                         >
                             <ArrowLeft className="size-5" />
 

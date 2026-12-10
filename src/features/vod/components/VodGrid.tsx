@@ -72,7 +72,7 @@ export function VodGrid({
     emptyTitle = "Aucun contenu disponible",
 
     emptyDescription =
-    "Essaie une autre catégorie ou modifie ta recherche.",
+    "Modifiez vos filtres.",
 
     onSelect,
     mediaType,

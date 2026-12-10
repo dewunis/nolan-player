@@ -94,6 +94,12 @@ impl XtreamClient {
         let response = self
             .client
             .get(url)
+            // Programme information should never tie up a request for a full minute.
+            .timeout(Duration::from_secs(if action == Some("get_short_epg") {
+                12
+            } else {
+                60
+            }))
             .header(ACCEPT, "application/json")
             .send()
             .await

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLiveRecovery } from "./useLiveRecovery";
 
 import type { CatalogItem } from "@/core/iptv/catalog.types";
 import type { StreamFormat } from "@/core/player/types";
@@ -142,6 +143,15 @@ export function useLivePlayback({
   const isStopped =
     isCurrentMedia &&
     (snapshot.status === "stopped" || snapshot.status === "ended");
+
+  useLiveRecovery({
+    mediaKey: `${playlistId}:${channelId}:${streamFormat}`,
+    enabled: connected && surfaceReady && channelId !== null && !isRequesting && !isPaused,
+    isPlaying,
+    isBuffering,
+    hasError: Boolean(error),
+    retry,
+  });
 
   return {
     snapshot,

@@ -35,5 +35,6 @@ export function useHistoryMutation() {
     clearType: (mediaType: MediaType) => mutation.mutate({ mediaType }),
     clearAll: () => mutation.mutate({}),
     isPending: mutation.isPending,
+    error: mutation.error,
   };
 }

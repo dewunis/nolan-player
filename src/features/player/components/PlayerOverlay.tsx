@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { LoaderCircle, WifiOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import { usePlayer } from "../hooks/usePlayer";
 import { useFullscreen } from "../hooks/useFullscreen";
@@ -73,6 +75,16 @@ export function PlayerOverlay() {
     undefined;
 
   return (
+    <div className="relative h-full w-full">
+      {(player.isLoading || player.isBuffering || player.snapshot.status === "error") && (
+        <div className="absolute inset-0 flex items-center justify-center pb-16">
+          <div role={player.snapshot.status === "error" ? "alert" : "status"} className="flex max-w-sm flex-col items-center gap-3 rounded-2xl bg-black/70 px-6 py-5 text-center text-white">
+            {player.snapshot.status === "error" ? <WifiOff className="size-9" /> : <LoaderCircle className="size-10 animate-spin" />}
+            <p className="text-sm font-medium">{player.snapshot.status === "error" ? "Lecture interrompue" : player.isBuffering ? "Mise en mémoire tampon..." : "Chargement de la vidéo..."}</p>
+            {player.snapshot.status === "error" && <Button variant="secondary" onClick={handleReload}>Réessayer</Button>}
+          </div>
+        </div>
+      )}
     <PlayerOverlayContainer>
       <div
         className="h-full w-full min-w-0"
@@ -96,5 +108,6 @@ export function PlayerOverlay() {
         />
       </div>
     </PlayerOverlayContainer>
+    </div>
   );
 }

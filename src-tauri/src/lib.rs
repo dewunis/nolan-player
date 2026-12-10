@@ -76,6 +76,8 @@ pub fn run() {
             iptv::activity_commands::delete_history,
             iptv::activity_commands::get_favorites,
             iptv::activity_commands::get_activity_counts,
+            // EPG
+            iptv::epg::get_short_epg,
             // Movie details
             iptv::movies::commands::get_movie_details,
             // Serie details

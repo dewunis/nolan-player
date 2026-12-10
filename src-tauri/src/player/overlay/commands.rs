@@ -17,7 +17,7 @@ use crate::player::{
 
 use super::{
     OVERLAY_LABEL,
-    layout::overlay_height,
+    layout::{overlay_height, status_uses_video_area},
     visibility::{CursorPosition, OverlayVisibility},
 };
 
@@ -251,7 +251,12 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     // and the settings menu state.
     let logical_height = overlay_height(&snapshot, visibility.is_menu_open());
 
-    let height = (logical_height * scale).round() as i32;
+    // Loading feedback must sit above the native video, not behind its HWND.
+    let height = if status_uses_video_area(snapshot.status) {
+        available_height
+    } else {
+        (logical_height * scale).round() as i32
+    };
 
     let height = height.min(available_height);
 

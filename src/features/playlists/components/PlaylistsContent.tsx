@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 
 import { PlaylistCard } from "./PlaylistCard";
 import { AddPlaylistCard } from "./AddPlaylistCard";
@@ -8,6 +9,7 @@ import { DeletePlaylistDialog } from "./DeletePlaylistDialog";
 import { usePlaylistStore } from "../stores/usePlaylistStore";
 
 function PlaylistsContent() {
+    const navigate = useNavigate();
     const playlists = usePlaylistStore(
         (state) => state.playlists
     );
@@ -82,9 +84,10 @@ function PlaylistsContent() {
                         key={playlist.id}
                         playlist={playlist}
                         isActive={playlist.id === activePlaylistId}
-                        onSelect={() =>
-                            setActivePlaylist(playlist.id)
-                        }
+                        onSelect={() => {
+                            setActivePlaylist(playlist.id);
+                            navigate("/");
+                        }}
                         onDelete={() =>
                             handleOpenDelete(playlist.id)
                         }

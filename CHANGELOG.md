@@ -1,0 +1,44 @@
+# 0.1.0 (2026-12-10)
+
+### Bug Fixes
+
+* **app:** show main window after frontend initialization a9c8f9a
+
+### Features
+
+* add media history resume playback and favorites e005eb4
+* **home:** add theme toggle and application exit controls de96332
+* **home:** implement home screen UI 141ed2c
+* **iptv:** implement local catalog queries and pagination 27d8072
+* **iptv:** implement local-first synchronization engine 330ee97
+* **iptv:** implement real-time synchronization progress UI d2e7b00
+* **iptv:** implement transactional catalog persistence with SQLite 99beb67
+* **iptv:** implement typed catalog models and fetching service 027858b
+* **iptv:** integrate Xtream API and dynamic home statistics c904ba3
+* **iptv:** validate playlist credentials before persistence 07d3ae6
+* **live-tv:** implement automatic channel playback and playback lifecycle 581cabc
+* **live-tv:** implement channel browsing and category filtering dac497e
+* **player:** add playback shortcuts and simplify channel details ee4a7a7
+* **player:** embed native mpv video output into Windows surface 31421de
+* **player:** embed native mpv video output into Windows surface 12b0696
+* **player:** implement advanced playback controls f4a0f92
+* **player:** implement audio and subtitle track selection c59da41
+* **player:** implement centralized playback engine and session management 3dedae9
+* **player:** implement dedicated playback worker thread 343177e
+* **player:** implement native cursor detection and auto-hide playback controls fb3742a
+* **player:** implement native fullscreen playback mode 6cb359a
+* **player:** implement native libmpv bindings and context management 412b52f
+* **player:** implement native MPV display interactions 61546ca
+* **player:** implement native mpv event handling 0c3a974
+* **player:** implement native mpv property observation a9712c3
+* **player:** implement native picture-in-picture playback d1d556c
+* **player:** implement native Windows video surface b51b19d
+* **player:** implement playback state machine b30eba3
+* **player:** implement secure IPTV stream resolution 035e89b
+* **player:** implement transparent native playback overlay 2f66efe
+* **playlists:** implement playlist management and secure credential storage d75b584
+* **playlists:** migrate playlist persistence to SQLite 316ed56
+
+### Performance Improvements
+
+* **live-tv:** implement infinite scrolling and list virtualization 8d4bd96

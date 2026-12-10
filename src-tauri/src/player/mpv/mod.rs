@@ -22,6 +22,5 @@ pub use properties::{MpvProperty, MpvPropertyValue};
 pub use tracks::{MediaTrack, MediaTracks, TrackType};
 
 pub use playback_controls::{
-    DEFAULT_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED, MIN_PLAYBACK_SPEED, SeekMode, SeekRequest,
-    is_valid_playback_speed,
+    MAX_PLAYBACK_SPEED, MIN_PLAYBACK_SPEED, is_valid_playback_speed,
 };

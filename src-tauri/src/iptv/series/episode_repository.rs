@@ -6,8 +6,6 @@ use super::models::SeriesDetails;
 pub struct StoredEpisode {
     pub id: i64,
 
-    pub series_id: i64,
-
     pub series_title: String,
 
     pub season_number: i64,
@@ -152,7 +150,6 @@ impl EpisodeRepository {
         sqlx::query_as::<_, StoredEpisode>(
             "SELECT
                 e.episode_id AS id,
-                e.series_id,
                 s.name AS series_title,
                 e.season_number,
                 e.episode_number,

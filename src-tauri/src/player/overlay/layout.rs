@@ -1,4 +1,17 @@
-use crate::player::{models::PlaybackMediaType, state::PlaybackSnapshot};
+use crate::player::{
+    models::PlaybackMediaType,
+    state::{PlaybackSnapshot, PlaybackStatus},
+};
+
+pub fn status_uses_video_area(status: PlaybackStatus) -> bool {
+    matches!(
+        status,
+        PlaybackStatus::Loading
+            | PlaybackStatus::Ready
+            | PlaybackStatus::Buffering
+            | PlaybackStatus::Error
+    )
+}
 
 pub const OVERLAY_HEIGHT: f64 = 58.0;
 
@@ -47,6 +60,27 @@ fn resolve_height(has_timeline: bool, menu_open: bool) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn loading_and_interrupted_playback_use_the_video_area() {
+        for status in [
+            PlaybackStatus::Loading,
+            PlaybackStatus::Ready,
+            PlaybackStatus::Buffering,
+            PlaybackStatus::Error,
+        ] {
+            assert!(status_uses_video_area(status));
+        }
+        for status in [
+            PlaybackStatus::Playing,
+            PlaybackStatus::Paused,
+            PlaybackStatus::Stopped,
+            PlaybackStatus::Ended,
+            PlaybackStatus::Idle,
+        ] {
+            assert!(!status_uses_video_area(status));
+        }
+    }
 
     #[test]
     fn live_overlay_height() {

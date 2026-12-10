@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
+
 import {
     HomeHeader,
     HomeContent,
@@ -13,6 +16,16 @@ import { formatExpiration } from "@/lib/format-date";
 import { Button } from "@/components/ui/button";
 
 function Home() {
+    const [version, setVersion] = useState<string>("—");
+
+    useEffect(() => {
+        let disposed = false;
+        void getVersion().then((value) => {
+            if (!disposed) setVersion(value);
+        }).catch(() => undefined);
+        return () => { disposed = true; };
+    }, []);
+
     const {
         activePlaylist,
         data,
@@ -100,7 +113,7 @@ function Home() {
                                 data?.account.expiresAt
                             )
                     }
-                    version="0.1.0"
+                    version={version}
                 />
             </div>
 

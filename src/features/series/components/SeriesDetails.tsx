@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import {
     AlertCircle,
@@ -48,6 +48,7 @@ import {
 import { EpisodeList } from "./EpisodeList";
 
 interface SeriesDetailsProps {
+    autoplay?: boolean;
     item: CatalogItem;
 
     onBack: () => void;
@@ -129,6 +130,7 @@ function SeriesInformation({
 }
 
 export function SeriesDetails({
+    autoplay = false,
     item,
     onBack,
     onPlay,
@@ -170,6 +172,18 @@ export function SeriesDetails({
 
     const selection =
         useSeriesEpisodes(series, preferredEpisodeId);
+    const autoplayStarted = useRef(false);
+    useEffect(() => {
+        if (!autoplay || autoplayStarted.current || !series || latestProgressQuery.isPending || !onPlay) return;
+        const episode = orderedEpisodes.find((candidate) => candidate.id === preferredEpisodeId)
+            ?? series.seasons.find((season) => season.number > 0 && season.episodes.length > 0)?.episodes[0]
+            ?? orderedEpisodes[0];
+        if (!episode) return;
+        autoplayStarted.current = true;
+        const position = latestProgress?.mediaId === episode.id && !latestProgress.completed
+            ? latestProgress.positionSeconds ?? 0 : 0;
+        void onPlay(episode, position);
+    }, [autoplay, series, latestProgressQuery.isPending, latestProgress, orderedEpisodes, preferredEpisodeId, onPlay]);
     const progressQuery = usePlaybackProgress("series", selection.selectedEpisode?.id ?? null);
 
     const title =

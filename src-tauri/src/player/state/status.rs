@@ -31,7 +31,4 @@ impl PlaybackStatus {
         )
     }
 
-    pub fn is_terminal(self) -> bool {
-        matches!(self, Self::Stopped | Self::Ended | Self::Error)
-    }
 }

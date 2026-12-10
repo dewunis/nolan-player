@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useCatalogNavigation } from "@/features/iptv/hooks/useCatalogNavigation";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { VodCatalog } from "@/features/vod";
 
@@ -21,7 +22,10 @@ type MoviesView =
 
 export function MoviesContent() {
     const movies = useMovies();
+  const navigation = useCatalogNavigation("movie", movies.items);
+  const handledNavigation = useRef<string | null>(null);
     const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
 
     const playlistId = usePlaylistStore(
         (state) => state.activePlaylistId,
@@ -42,11 +46,14 @@ export function MoviesContent() {
     }
 
     function closeMovie() {
+        const returnTo = searchParams.get("returnTo");
         setView("catalog");
 
         setActiveMovie(null);
 
         movies.clearSelectedItem();
+
+        if (returnTo) navigate(returnTo);
     }
 
     function playMovie(item: CatalogItem, position = 0) {
@@ -68,11 +75,17 @@ export function MoviesContent() {
         view !== "catalog";
 
     useEffect(() => {
-        if (activeMovie || view !== "catalog") return;
-        const mediaId = Number(searchParams.get("mediaId"));
-        const item = movies.items.find((candidate) => candidate.id === mediaId);
-        if (item) openMovie(item);
-    }, [activeMovie, movies.items, searchParams, view]);
+        if (!navigation.item || handledNavigation.current === navigation.navigationKey) return;
+        handledNavigation.current = navigation.navigationKey;
+        if (navigation.autoplay) playMovie(navigation.item, navigation.item.completed ? 0 : navigation.item.positionSeconds ?? 0);
+        else openMovie(navigation.item);
+    }, [navigation.item, navigation.autoplay, navigation.navigationKey]);
+
+    useEffect(() => {
+        if (view === "catalog" && movies.selectedItem) {
+            openMovie(movies.selectedItem);
+        }
+    }, [movies.selectedItem, view]);
 
     return (
         <div className="relative h-full min-h-0 w-full overflow-hidden">
