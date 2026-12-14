@@ -1,4 +1,8 @@
-import type { MediaType, CatalogSortOrder, CatalogSpecialCategory } from "@/core/iptv/catalog.types";
+import type {
+  MediaType,
+  CatalogSortOrder,
+  CatalogSpecialCategory,
+} from "@/core/iptv/catalog.types";
 
 const catalogQueryKeys = {
   all: ["iptv", "catalog"] as const,

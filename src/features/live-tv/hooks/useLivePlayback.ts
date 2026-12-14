@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLiveRecovery } from "./useLiveRecovery";
+import { useShallow } from "zustand/react/shallow";
 
 import type { CatalogItem } from "@/core/iptv/catalog.types";
 import type { StreamFormat } from "@/core/player/types";
@@ -28,7 +28,13 @@ export function useLivePlayback({
   surfaceReady,
   streamFormat = "ts",
 }: UseLivePlaybackOptions) {
-  const snapshot = usePlayerStore((state) => state.snapshot);
+  const snapshot = usePlayerStore(
+    useShallow((state) => ({
+      media: state.snapshot.media,
+      status: state.snapshot.status,
+      error: state.snapshot.error,
+    })),
+  );
 
   const connected = usePlayerStore((state) => state.connected);
 
@@ -143,15 +149,6 @@ export function useLivePlayback({
   const isStopped =
     isCurrentMedia &&
     (snapshot.status === "stopped" || snapshot.status === "ended");
-
-  useLiveRecovery({
-    mediaKey: `${playlistId}:${channelId}:${streamFormat}`,
-    enabled: connected && surfaceReady && channelId !== null && !isRequesting && !isPaused,
-    isPlaying,
-    isBuffering,
-    hasError: Boolean(error),
-    retry,
-  });
 
   return {
     snapshot,

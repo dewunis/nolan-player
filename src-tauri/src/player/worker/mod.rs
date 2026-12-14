@@ -1,5 +1,6 @@
 mod command;
 mod event;
+mod recovery;
 mod worker;
 
 pub use command::PlayerCommand;

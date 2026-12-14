@@ -22,16 +22,19 @@ function useLiveTV() {
     null,
   );
 
-  const [selectedSpecialCategory, setSelectedSpecialCategory] = useState<CatalogSpecialCategory | null>(() => {
-    const value = searchParams.get("special");
-    return value === "recent" || value === "favorites" ? value : null;
-  });
+  const [selectedSpecialCategory, setSelectedSpecialCategory] =
+    useState<CatalogSpecialCategory | null>(() => {
+      const value = searchParams.get("special");
+      return value === "recent" || value === "favorites" ? value : null;
+    });
 
   const specialParam = searchParams.get("special");
 
   useEffect(() => {
     const value = specialParam;
-    setSelectedSpecialCategory(value === "recent" || value === "favorites" ? value : null);
+    setSelectedSpecialCategory(
+      value === "recent" || value === "favorites" ? value : null,
+    );
     setSelectedCategoryId(null);
   }, [specialParam]);
 
@@ -51,11 +54,14 @@ function useLiveTV() {
     setSelectedSpecialCategory(null);
   }
 
-  const selectSpecialCategory = useCallback((category: CatalogSpecialCategory) => {
-    setSelectedSpecialCategory(category);
-    setSelectedCategoryId(null);
-    setSelectedChannel(null);
-  }, []);
+  const selectSpecialCategory = useCallback(
+    (category: CatalogSpecialCategory) => {
+      setSelectedSpecialCategory(category);
+      setSelectedCategoryId(null);
+      setSelectedChannel(null);
+    },
+    [],
+  );
 
   function selectChannel(channel: CatalogItem) {
     setSelectedChannel(channel);
@@ -74,8 +80,16 @@ function useLiveTV() {
     selectCategory,
     selectSpecialCategory,
     specialCategories: [
-      { type: "recent" as const, label: "Vu récemment", count: activityCounts.data?.liveRecent },
-      { type: "favorites" as const, label: "Favoris", count: activityCounts.data?.liveFavorites },
+      {
+        type: "recent" as const,
+        label: "Vu récemment",
+        count: activityCounts.data?.liveRecent,
+      },
+      {
+        type: "favorites" as const,
+        label: "Favoris",
+        count: activityCounts.data?.liveFavorites,
+      },
     ],
 
     channels: catalogQuery.items,

@@ -1,3 +1,5 @@
+import type { CastMember } from "./cast.types";
+
 export type SeriesDetailsRequest = {
   playlistId: string;
   seriesId: number;
@@ -34,7 +36,7 @@ export type SeriesDetails = {
   backdrops: string[];
   synopsis: string | null;
   genres: string[];
-  cast: string[];
+  cast: CastMember[];
   director: string | null;
   country: string | null;
   releaseDate: string | null;

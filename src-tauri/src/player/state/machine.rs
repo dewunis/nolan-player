@@ -25,6 +25,7 @@ impl PlaybackStateMachine {
     pub fn begin_loading(&mut self, media: PlaybackMedia) {
         self.snapshot.media = Some(media);
         self.snapshot.status = PlaybackStatus::Loading;
+        self.snapshot.reconnecting = false;
 
         self.snapshot.paused = false;
         self.snapshot.buffering = false;
@@ -38,6 +39,11 @@ impl PlaybackStateMachine {
 
     pub fn handle_worker_event(&mut self, event: &PlayerWorkerEvent) -> bool {
         match event {
+            PlayerWorkerEvent::Reconnecting => {
+                self.snapshot.reconnecting = true;
+                self.snapshot.status = PlaybackStatus::Loading;
+                self.snapshot.error = None;
+            }
             PlayerWorkerEvent::Initialized { .. } => {
                 self.snapshot.initialized = true;
             }
@@ -46,6 +52,9 @@ impl PlaybackStateMachine {
                 return self.handle_mpv_event(event);
             }
 
+            PlayerWorkerEvent::CommandSucceeded { command } if command == "stop" => {
+                self.handle_end_file(&MpvEndReason::Stop, None, None);
+            }
             PlayerWorkerEvent::CommandSucceeded { .. } => {
                 return false;
             }
@@ -92,6 +101,7 @@ impl PlaybackStateMachine {
             }
 
             MpvEvent::PlaybackRestart => {
+                self.snapshot.reconnecting = false;
                 if !self.snapshot.status.is_active() {
                     return false;
                 }
@@ -145,6 +155,7 @@ impl PlaybackStateMachine {
         error_code: Option<i32>,
         error_message: Option<&str>,
     ) {
+        self.snapshot.reconnecting = false;
         self.snapshot.paused = false;
         self.snapshot.buffering = false;
         self.snapshot.seekable = None;
@@ -182,6 +193,7 @@ impl PlaybackStateMachine {
     }
 
     fn handle_worker_shutdown(&mut self) {
+        self.snapshot.reconnecting = false;
         self.snapshot.initialized = false;
 
         self.snapshot.paused = false;
@@ -428,6 +440,7 @@ impl PlaybackStateMachine {
     }
 
     fn set_error(&mut self, code: Option<i32>, message: String) {
+        self.snapshot.reconnecting = false;
         self.snapshot.status = PlaybackStatus::Error;
 
         self.snapshot.paused = false;
@@ -438,6 +451,7 @@ impl PlaybackStateMachine {
         self.snapshot.error = Some(PlaybackError { code, message });
     }
 
+    #[cfg(test)]
     pub fn reset(&mut self) {
         let revision = self.snapshot.revision;
         let initialized = self.snapshot.initialized;
@@ -700,6 +714,18 @@ mod tests {
         assert!(!changed);
 
         assert_eq!(machine.snapshot().status, PlaybackStatus::Loading,);
+    }
+
+    #[test]
+    fn stop_acknowledgement_cancels_recovery_without_an_active_file() {
+        let mut machine = playing_machine();
+        machine.handle_worker_event(&PlayerWorkerEvent::Reconnecting);
+        assert!(machine.snapshot().reconnecting);
+        machine.handle_worker_event(&PlayerWorkerEvent::CommandSucceeded {
+            command: "stop".into(),
+        });
+        assert!(!machine.snapshot().reconnecting);
+        assert_eq!(machine.snapshot().status, PlaybackStatus::Stopped);
     }
 
     #[test]

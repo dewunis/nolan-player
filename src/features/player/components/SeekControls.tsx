@@ -19,8 +19,7 @@ export function SeekControls({
     return null;
   }
 
-  const isDisabled =
-    disabled || controls.isSubmitting;
+  const isDisabled = disabled || controls.isSubmitting;
 
   return (
     <div className="flex shrink-0 items-center gap-1">

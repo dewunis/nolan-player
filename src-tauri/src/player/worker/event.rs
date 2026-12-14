@@ -9,6 +9,7 @@ use crate::player::mpv::MpvEvent;
     rename_all_fields = "camelCase"
 )]
 pub enum PlayerWorkerEvent {
+    Reconnecting,
     Initialized { api_major: u32, api_minor: u32 },
 
     CommandSucceeded { command: String },

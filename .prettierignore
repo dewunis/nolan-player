@@ -1,0 +1,17 @@
+node_modules/
+dist/
+target/
+src-tauri/target/
+src-tauri/vendor/
+src-tauri/gen/
+.git/
+.agents/
+.codex/
+bun.lock
+Cargo.lock
+src-tauri/Cargo.lock
+CHANGELOG.md
+package-lock.json
+vite.config.js
+vite.config.d.ts
+*.tsbuildinfo

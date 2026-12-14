@@ -1,8 +1,10 @@
 const Player = () => {
-    return <>
-        {/* <ThemeToggle /> */}
-        <h1>Home</h1>
-    </>;
-}
+  return (
+    <>
+      {/* <ThemeToggle /> */}
+      <h1>Home</h1>
+    </>
+  );
+};
 
-export { Player }
+export { Player };

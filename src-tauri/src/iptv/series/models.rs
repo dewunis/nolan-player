@@ -45,7 +45,7 @@ pub struct SeriesDetails {
     pub backdrops: Vec<String>,
     pub synopsis: Option<String>,
     pub genres: Vec<String>,
-    pub cast: Vec<String>,
+    pub cast: Vec<crate::iptv::cast::CastMember>,
     pub director: Option<String>,
     pub country: Option<String>,
     pub release_date: Option<String>,

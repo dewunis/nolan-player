@@ -7,7 +7,11 @@ import { useDebounce } from "@/hooks/useDebounce";
 
 import { catalogRepository } from "@/infra/iptv/tauri-catalog.repository";
 
-import type { MediaType, CatalogSortOrder, CatalogSpecialCategory } from "@/core/iptv/catalog.types";
+import type {
+  MediaType,
+  CatalogSortOrder,
+  CatalogSpecialCategory,
+} from "@/core/iptv/catalog.types";
 
 import { catalogQueryKeys } from "../queries/catalog-query-keys";
 

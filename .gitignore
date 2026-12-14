@@ -27,3 +27,5 @@ dist-ssr
 /src-tauri/vendor/libmpv/**/*.dll
 /src-tauri/vendor/libmpv/**/*.a
 /src-tauri/vendor/libmpv/**/*.jar
+
+TODO

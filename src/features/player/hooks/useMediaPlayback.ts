@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 
 import type { PlaybackRequest } from "@/core/player/types";
 
@@ -24,7 +25,14 @@ export function useMediaPlayback({
   surfaceReady,
   enabled = true,
 }: UseMediaPlaybackOptions) {
-  const snapshot = usePlayerStore((state) => state.snapshot);
+  const snapshot = usePlayerStore(
+    useShallow((state) => ({
+      media: state.snapshot.media,
+      status: state.snapshot.status,
+      error: state.snapshot.error,
+      seekable: state.snapshot.seekable,
+    })),
+  );
 
   const connected = usePlayerStore((state) => state.connected);
 

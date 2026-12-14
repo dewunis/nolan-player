@@ -23,9 +23,15 @@ export function useHistoryMutation() {
       });
     },
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: historyQueryKeys.playlist(playlistId ?? "") });
-      void client.invalidateQueries({ queryKey: favoritesQueryKeys.counts(playlistId ?? "") });
-      void client.invalidateQueries({ queryKey: ["iptv", "catalog", playlistId] });
+      void client.invalidateQueries({
+        queryKey: historyQueryKeys.playlist(playlistId ?? ""),
+      });
+      void client.invalidateQueries({
+        queryKey: favoritesQueryKeys.counts(playlistId ?? ""),
+      });
+      void client.invalidateQueries({
+        queryKey: ["iptv", "catalog", playlistId],
+      });
     },
   });
 

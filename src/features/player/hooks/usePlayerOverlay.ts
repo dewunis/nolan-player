@@ -61,9 +61,9 @@ export function usePlayerOverlay({
       updating = true;
 
       try {
-        await overlayService.synchronize(
-          document.visibilityState === "visible",
-        );
+        // Native code checks the active host (main window or PiP), including
+        // minimization and foreground ownership.
+        await overlayService.synchronize(true);
 
         if (!disposed) {
           setError(null);
@@ -78,12 +78,6 @@ export function usePlayerOverlay({
     }
 
     function handleVisibilityChange() {
-      if (document.visibilityState === "hidden") {
-        void overlayService.synchronize(false).catch(console.error);
-
-        return;
-      }
-
       void synchronize();
     }
 

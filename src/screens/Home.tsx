@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 
 import {
-    HomeHeader,
-    HomeContent,
-    HomeFooter,
-    useHomeSummary,
+  HomeHeader,
+  HomeContent,
+  HomeFooter,
+  useHomeSummary,
 } from "@/features/home";
 
 import { SyncProgressDialog } from "@/features/iptv/components/SyncProgressDialog";
@@ -16,62 +16,60 @@ import { formatExpiration } from "@/lib/format-date";
 import { Button } from "@/components/ui/button";
 
 function Home() {
-    const [version, setVersion] = useState<string>("—");
+  const [version, setVersion] = useState<string>("—");
 
-    useEffect(() => {
-        let disposed = false;
-        void getVersion().then((value) => {
-            if (!disposed) setVersion(value);
-        }).catch(() => undefined);
-        return () => { disposed = true; };
-    }, []);
+  useEffect(() => {
+    let disposed = false;
+    void getVersion()
+      .then((value) => {
+        if (!disposed) setVersion(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      disposed = true;
+    };
+  }, []);
 
-    const {
-        activePlaylist,
-        data,
-        isLoading,
-        isFetching,
-        error,
-        refresh,
-        isSyncing: isManualSyncing,
-    } = useHomeSummary();
+  const {
+    activePlaylist,
+    data,
+    isLoading,
+    isFetching,
+    error,
+    refresh,
+    isSyncing: isManualSyncing,
+  } = useHomeSummary();
 
-    const {
-        progress,
-        isSyncing,
-    } = useSyncProgress(activePlaylist?.id);
+  const { progress, isSyncing } = useSyncProgress(activePlaylist?.id);
 
-    const showSyncDialog =
-        !!activePlaylist &&
-        (isSyncing || isManualSyncing);
+  const showSyncDialog = !!activePlaylist && (isSyncing || isManualSyncing);
 
-    const isRefreshing =
-        isFetching || isSyncing;
+  const isRefreshing = isFetching || isSyncing;
 
-    const dialogProgress =
-        isManualSyncing &&
-            !isSyncing &&
-            progress?.stage !== "completed"
-            ? null
-            : progress;
+  const dialogProgress =
+    isManualSyncing && !isSyncing && progress?.stage !== "completed"
+      ? null
+      : progress;
 
-    return (
-        <>
-            <div className="
+  return (
+    <>
+      <div
+        className="
                 flex h-full flex-col
                 justify-between gap-8
-            ">
-                <HomeHeader
-                    onRefresh={refresh}
-                    isRefreshing={isRefreshing}
-                    canRefresh={!!activePlaylist}
-                />
+            "
+      >
+        <HomeHeader
+          onRefresh={refresh}
+          isRefreshing={isRefreshing}
+          canRefresh={!!activePlaylist}
+        />
 
-                <div className="space-y-4">
-                    {error && (
-                        <div
-                            role="alert"
-                            className="
+        <div className="space-y-4">
+          {error && (
+            <div
+              role="alert"
+              className="
                                 flex items-center
                                 justify-between gap-4
                                 rounded-lg border
@@ -79,51 +77,40 @@ function Home() {
                                 bg-destructive/10 p-4
                                 text-sm text-destructive
                             "
-                        >
-                            <span>{error.message}</span>
+            >
+              <span>{error.message}</span>
 
-                            <Button
-                                variant="outline"
-                                onClick={refresh}
-                                disabled={
-                                    isRefreshing ||
-                                    !activePlaylist
-                                }
-                            >
-                                Réessayer
-                            </Button>
-                        </div>
-                    )}
-
-                    <HomeContent
-                        statistics={data?.statistics}
-                        isLoading={isLoading}
-                    />
-                </div>
-
-                <HomeFooter
-                    playlistName={
-                        activePlaylist?.name ??
-                        "Aucune playlist"
-                    }
-                    expiresAt={
-                        isLoading
-                            ? "Chargement..."
-                            : formatExpiration(
-                                data?.account.expiresAt
-                            )
-                    }
-                    version={version}
-                />
+              <Button
+                variant="outline"
+                onClick={refresh}
+                disabled={isRefreshing || !activePlaylist}
+              >
+                Réessayer
+              </Button>
             </div>
+          )}
 
-            <SyncProgressDialog
-                open={showSyncDialog}
-                playlistName={activePlaylist?.name ?? ""}
-                progress={dialogProgress}
-            />
-        </>
-    );
+          <HomeContent statistics={data?.statistics} isLoading={isLoading} />
+        </div>
+
+        <HomeFooter
+          playlistName={activePlaylist?.name ?? "Aucune playlist"}
+          expiresAt={
+            isLoading
+              ? "Chargement..."
+              : formatExpiration(data?.account.expiresAt)
+          }
+          version={version}
+        />
+      </div>
+
+      <SyncProgressDialog
+        open={showSyncDialog}
+        playlistName={activePlaylist?.name ?? ""}
+        progress={dialogProgress}
+      />
+    </>
+  );
 }
 
 export { Home };

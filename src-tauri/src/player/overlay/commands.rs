@@ -5,8 +5,9 @@ use tokio::sync::oneshot;
 use windows_sys::Win32::{
     Foundation::{HWND, POINT, RECT},
     UI::WindowsAndMessaging::{
-        GetCursorPos, GetForegroundWindow, GetWindowRect, HWND_TOP, IsIconic, IsWindowVisible,
-        SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos, ShowWindow,
+        GWLP_HWNDPARENT, GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
+        HWND_TOP, IsIconic, IsWindowVisible, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW,
+        SetWindowLongPtrW, SetWindowPos, ShowWindow,
     },
 };
 
@@ -133,16 +134,26 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
 
     let overlay_hwnd = overlay.hwnd().map_err(|error| error.to_string())?.0 as HWND;
 
-    let main_hwnd = window.hwnd().map_err(|error| error.to_string())?.0 as HWND;
-
     let pip = window.state::<PipState>();
+    let pip_window = window.get_webview_window(crate::player::pip::PIP_LABEL);
+    let host = if pip.is_active() {
+        pip_window.as_ref().unwrap_or(window)
+    } else {
+        window
+    };
+    let main_hwnd = host.hwnd().map_err(|error| error.to_string())?.0 as HWND;
+
+    // Both handles belong to live Tauri windows. Only the UI thread changes
+    // ownership; the existing overlay follows the host of the native video.
+    unsafe {
+        if GetWindowLongPtrW(overlay_hwnd, GWLP_HWNDPARENT) != main_hwnd as isize {
+            SetWindowLongPtrW(overlay_hwnd, GWLP_HWNDPARENT, main_hwnd as isize);
+        }
+    }
 
     let visibility = window.state::<OverlayVisibility>();
 
-    if pip.is_active()
-        || !enabled
-        || unsafe { IsIconic(main_hwnd) } != 0
-        || unsafe { IsWindowVisible(main_hwnd) } == 0
+    if !enabled || unsafe { IsIconic(main_hwnd) } != 0 || unsafe { IsWindowVisible(main_hwnd) } == 0
     {
         hide_and_reset(window, overlay_hwnd, &visibility);
 
@@ -190,6 +201,11 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
 
     let snapshot = engine.snapshot();
 
+    if pip.is_active() && !status_uses_video_area(snapshot.status) {
+        hide_and_reset(window, overlay_hwnd, &visibility);
+        return Ok(());
+    }
+
     // Settings availability depends on playback status.
     let menu_available =
         snapshot.initialized && snapshot.media.is_some() && can_open_settings(snapshot.status);
@@ -198,7 +214,7 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
         dismiss_menu(window, &visibility);
     }
 
-    let scale = window.scale_factor().map_err(|error| error.to_string())?;
+    let scale = host.scale_factor().map_err(|error| error.to_string())?;
 
     let margin = (OVERLAY_MARGIN * scale).round() as i32;
 

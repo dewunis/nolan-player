@@ -8,10 +8,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
-import {
-  DEFAULT_PLAYBACK_SPEED,
-  PLAYBACK_SPEEDS,
-} from "../constants/playback";
+import { DEFAULT_PLAYBACK_SPEED, PLAYBACK_SPEEDS } from "../constants/playback";
 
 import type { usePlaybackControls } from "../hooks/usePlaybackControls";
 
@@ -63,9 +60,7 @@ export function PlaybackSpeedMenu({
             <DropdownMenuRadioItem
               key={speed}
               value={String(speed)}
-              disabled={
-                disabled || controls.isSubmitting
-              }
+              disabled={disabled || controls.isSubmitting}
               closeOnClick={false}
             >
               {speed === DEFAULT_PLAYBACK_SPEED

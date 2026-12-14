@@ -60,6 +60,9 @@ export function useNativeVideoSurface(enabled: boolean = true) {
 
         const visible =
           document.visibilityState === "visible" &&
+          !document.querySelector(
+            '[data-slot="alert-dialog-content"][data-open]',
+          ) &&
           rect.width > 0 &&
           rect.height > 0 &&
           rect.top >= -1 &&
@@ -140,6 +143,34 @@ export function useNativeVideoSurface(enabled: boolean = true) {
 
     const observer = new ResizeObserver(schedule);
 
+    // HTML dialogs cannot cover a native HWND. Hide only the surface while
+    // a confirmation is open; keep the playback session and readiness intact.
+    const dialogObserver = new MutationObserver((mutations) => {
+      const selector = '[data-slot="alert-dialog-content"]';
+      if (
+        mutations.some((mutation) => {
+          if (mutation.type === "attributes") {
+            return (
+              mutation.target instanceof Element &&
+              mutation.target.matches(selector)
+            );
+          }
+          return [...mutation.addedNodes, ...mutation.removedNodes].some(
+            (node) =>
+              node instanceof Element &&
+              (node.matches(selector) || node.querySelector(selector)),
+          );
+        })
+      )
+        schedule();
+    });
+    dialogObserver.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-open", "data-closed"],
+    });
+
     observer.observe(element);
 
     if (element.parentElement) {
@@ -157,6 +188,7 @@ export function useNativeVideoSurface(enabled: boolean = true) {
       disposed = true;
 
       observer.disconnect();
+      dialogObserver.disconnect();
 
       cancelAnimationFrame(frameId);
 

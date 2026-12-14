@@ -8,9 +8,14 @@ import { MainNavigation } from "./MainNavigation";
 function MainHeader() {
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
-  const searchLabel = pathname === "/live" ? "Rechercher une chaîne..."
-    : pathname === "/movies" ? "Rechercher un film..."
-    : pathname === "/series" ? "Rechercher une série..." : null;
+  const searchLabel =
+    pathname === "/live"
+      ? "Rechercher une chaîne..."
+      : pathname === "/movies"
+        ? "Rechercher un film..."
+        : pathname === "/series"
+          ? "Rechercher une série..."
+          : null;
 
   return (
     <header className="flex h-20 shrink-0 items-center justify-between gap-6 border-b bg-background px-6">
@@ -20,17 +25,19 @@ function MainHeader() {
       </div>
 
       <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
-        {searchLabel && <SearchInput
-          value={params.get("q") ?? ""}
-          placeholder={searchLabel}
-          containerClassName="max-w-xs"
-          onChange={(event) => {
-            const next = new URLSearchParams(params);
-            if (event.target.value) next.set("q", event.target.value);
-            else next.delete("q");
-            setParams(next, { replace: true });
-          }}
-        />}
+        {searchLabel && (
+          <SearchInput
+            value={params.get("q") ?? ""}
+            placeholder={searchLabel}
+            containerClassName="max-w-xs"
+            onChange={(event) => {
+              const next = new URLSearchParams(params);
+              if (event.target.value) next.set("q", event.target.value);
+              else next.delete("q");
+              setParams(next, { replace: true });
+            }}
+          />
+        )}
         <ThemeToggleButton />
       </div>
     </header>

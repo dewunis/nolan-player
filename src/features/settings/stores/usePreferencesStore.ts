@@ -46,7 +46,9 @@ export const usePreferencesStore = create<PreferencesState>()(
 
         return {
           ...current,
-          timeFormat: isTimeFormat(value.timeFormat) ? value.timeFormat : current.timeFormat,
+          timeFormat: isTimeFormat(value.timeFormat)
+            ? value.timeFormat
+            : current.timeFormat,
           liveStreamFormat: isLiveStreamFormat(value.liveStreamFormat)
             ? value.liveStreamFormat
             : current.liveStreamFormat,

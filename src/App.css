@@ -151,7 +151,7 @@
   --scrollbar-thumb-hover: #a1a1aa;
 
   /* Border radius */
-  --radius: 1.5rem;
+  --radius: 0.7rem;
 }
 
 /* ==========================================
@@ -311,7 +311,6 @@
    ========================================== */
 
 @keyframes marquee-scroll {
-
   0%,
   15% {
     transform: translateX(0);
@@ -324,7 +323,8 @@
 }
 
 .marquee-animation {
-  animation: marquee-scroll var(--marquee-duration, 6s) ease-in-out infinite alternate;
+  animation: marquee-scroll var(--marquee-duration, 6s) ease-in-out infinite
+    alternate;
 }
 
 .marquee-pause-on-hover:hover .marquee-animation {

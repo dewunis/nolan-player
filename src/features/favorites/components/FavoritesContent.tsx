@@ -2,7 +2,13 @@ import type { ReactNode } from "react";
 import { Heart, Tv } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/common/SearchInput";
 import { CatalogLoadMore } from "@/features/iptv/components/CatalogLoadMore";
@@ -102,7 +108,11 @@ export function FavoritesContent() {
               <FavoritesSection
                 title="Chaînes TV"
                 count={live.total}
-                onViewAll={() => navigate(`/live?special=favorites&q=${encodeURIComponent(search)}`)}
+                onViewAll={() =>
+                  navigate(
+                    `/live?special=favorites&q=${encodeURIComponent(search)}`,
+                  )
+                }
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {live.items.map((item) => (
@@ -114,9 +124,7 @@ export function FavoritesContent() {
                       <button
                         className="min-w-0 flex-1 truncate text-left font-medium hover:text-primary"
                         onClick={() =>
-                          navigate(
-                            `/live?special=favorites&mediaId=${item.id}`,
-                          )
+                          navigate(`/live?special=favorites&mediaId=${item.id}`)
                         }
                       >
                         {item.name}
@@ -125,7 +133,7 @@ export function FavoritesContent() {
                     </div>
                   ))}
                 </div>
-              <CatalogLoadMore catalog={live} label="Live TV" />
+                <CatalogLoadMore catalog={live} label="Live TV" />
               </FavoritesSection>
             )}
 
@@ -133,7 +141,11 @@ export function FavoritesContent() {
               <FavoritesSection
                 title="Films"
                 count={movies.total}
-                onViewAll={() => navigate(`/movies?special=favorites&q=${encodeURIComponent(search)}`)}
+                onViewAll={() =>
+                  navigate(
+                    `/movies?special=favorites&q=${encodeURIComponent(search)}`,
+                  )
+                }
               >
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
                   {movies.items.map((item) => (
@@ -142,14 +154,12 @@ export function FavoritesContent() {
                       item={item}
                       mediaType="movie"
                       onSelect={() =>
-                        navigate(
-                          `/movies?special=favorites&mediaId=${item.id}`,
-                        )
+                        navigate(`/movies?special=favorites&mediaId=${item.id}`)
                       }
                     />
                   ))}
                 </div>
-              <CatalogLoadMore catalog={movies} label="Films" />
+                <CatalogLoadMore catalog={movies} label="Films" />
               </FavoritesSection>
             )}
 
@@ -157,7 +167,11 @@ export function FavoritesContent() {
               <FavoritesSection
                 title="Séries"
                 count={series.total}
-                onViewAll={() => navigate(`/series?special=favorites&q=${encodeURIComponent(search)}`)}
+                onViewAll={() =>
+                  navigate(
+                    `/series?special=favorites&q=${encodeURIComponent(search)}`,
+                  )
+                }
               >
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
                   {series.items.map((item) => (
@@ -166,14 +180,12 @@ export function FavoritesContent() {
                       item={item}
                       mediaType="series"
                       onSelect={() =>
-                        navigate(
-                          `/series?special=favorites&mediaId=${item.id}`,
-                        )
+                        navigate(`/series?special=favorites&mediaId=${item.id}`)
                       }
                     />
                   ))}
                 </div>
-              <CatalogLoadMore catalog={series} label="Séries" />
+                <CatalogLoadMore catalog={series} label="Séries" />
               </FavoritesSection>
             )}
           </div>

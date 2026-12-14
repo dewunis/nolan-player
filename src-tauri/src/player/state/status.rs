@@ -30,5 +30,4 @@ impl PlaybackStatus {
             Self::Loading | Self::Ready | Self::Playing | Self::Paused | Self::Buffering
         )
     }
-
 }

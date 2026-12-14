@@ -1,12 +1,16 @@
 import { useMemo, useState } from "react";
 
+import { LayoutGrid, FolderOpen, History, Heart } from "lucide-react";
 import {
-    LayoutGrid,
-    FolderOpen,
-    History,
-    Heart,
-    Trash2,
-} from "lucide-react";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
 
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/common/SearchInput";
@@ -17,333 +21,317 @@ import { VirtualList } from "@/components/common/VirtualList";
 
 import { cn } from "@/lib/utils";
 
-import type {
-    CatalogCategory,
-} from "@/core/iptv/catalog.types";
+import type { CatalogCategory } from "@/core/iptv/catalog.types";
 
-export type SpecialCategoryType =
-    | "recent"
-    | "favorites";
+export type SpecialCategoryType = "recent" | "favorites";
 
 export interface SpecialCategory {
-    type: SpecialCategoryType;
-    label: string;
-    count?: number;
+  type: SpecialCategoryType;
+  label: string;
+  count?: number;
 }
 
 type CategorySidebarProps = {
-    categories: CatalogCategory[];
+  categories: CatalogCategory[];
 
-    selectedCategoryId: string | null;
+  selectedCategoryId: string | null;
 
-    onSelect: (
-        categoryId: string | null,
-    ) => void;
+  onSelect: (categoryId: string | null) => void;
 
-    specialCategories?: SpecialCategory[];
+  specialCategories?: SpecialCategory[];
 
-    selectedSpecialCategory?: SpecialCategoryType | null;
+  selectedSpecialCategory?: SpecialCategoryType | null;
 
-    onSelectSpecialCategory?: (
-        category: SpecialCategoryType,
-    ) => void;
+  onSelectSpecialCategory?: (category: SpecialCategoryType) => void;
 
-    total?: number;
+  total?: number;
 
-    isLoading?: boolean;
+  isLoading?: boolean;
 
-    error?: Error | null;
+  error?: Error | null;
 
-    onRetry?: () => void;
+  onRetry?: () => void;
 
-    allLabel?: string;
+  allLabel?: string;
 
-    className?: string;
+  className?: string;
 
-    onClearHistory?: () => void;
+  onClearHistory?: () => void;
 
-    clearHistoryDisabled?: boolean;
+  clearHistoryDisabled?: boolean;
 
-    onClearAllHistory?: () => void;
+  onClearAllHistory?: () => void;
 };
 
 const SPECIAL_CATEGORY_ICONS = {
-    recent: History,
-    favorites: Heart,
+  recent: History,
+  favorites: Heart,
 };
 
 function CategorySidebar({
-    categories,
+  categories,
 
-    selectedCategoryId,
+  selectedCategoryId,
 
-    onSelect,
+  onSelect,
 
-    specialCategories = [],
+  specialCategories = [],
 
-    selectedSpecialCategory = null,
+  selectedSpecialCategory = null,
 
-    onSelectSpecialCategory,
+  onSelectSpecialCategory,
 
-    total,
+  total,
 
-    isLoading = false,
+  isLoading = false,
 
-    error,
+  error,
 
-    onRetry,
+  onRetry,
 
-    allLabel = "Tous les contenus",
+  allLabel = "Tous les contenus",
 
-    className,
-    onClearHistory,
-    clearHistoryDisabled = false,
-    onClearAllHistory,
+  className,
+  onClearHistory,
+  clearHistoryDisabled = false,
+  onClearAllHistory,
 }: CategorySidebarProps) {
-    const [search, setSearch] = useState("");
+  const [search, setSearch] = useState("");
+  const [clearTarget, setClearTarget] = useState<"type" | "all" | null>(null);
 
-    const filteredCategories = useMemo(() => {
-        const normalizedSearch =
-            search.trim().toLocaleLowerCase();
+  const filteredCategories = useMemo(() => {
+    const normalizedSearch = search.trim().toLocaleLowerCase();
 
-        return categories.filter((category) =>
-            category.name
-                .toLocaleLowerCase()
-                .includes(normalizedSearch),
-        );
-    }, [categories, search]);
+    return categories.filter((category) =>
+      category.name.toLocaleLowerCase().includes(normalizedSearch),
+    );
+  }, [categories, search]);
 
-    const recentCategory =
-        specialCategories.find(
-            (category) => category.type === "recent",
-        );
+  const recentCategory = specialCategories.find(
+    (category) => category.type === "recent",
+  );
 
-    const favoritesCategory =
-        specialCategories.find(
-            (category) => category.type === "favorites",
-        );
+  const favoritesCategory = specialCategories.find(
+    (category) => category.type === "favorites",
+  );
 
-    const isAllSelected =
-        selectedCategoryId === null &&
-        selectedSpecialCategory === null;
+  const isAllSelected =
+    selectedCategoryId === null && selectedSpecialCategory === null;
 
-    function renderSpecialCategory(
-        category: SpecialCategory,
-    ) {
-        const selected =
-            selectedSpecialCategory === category.type;
-
-        return (
-            <Button
-                key={category.type}
-                variant="ghost"
-                aria-pressed={selected}
-                disabled={!onSelectSpecialCategory}
-                onClick={() =>
-                    onSelectSpecialCategory?.(category.type)
-                }
-                className={cn(
-                    "h-11 w-full justify-start gap-3 px-3",
-                    selected &&
-                    "bg-accent text-accent-foreground",
-                )}
-            >
-                <Icon
-                    icon={SPECIAL_CATEGORY_ICONS[category.type]}
-                    className="size-4 shrink-0"
-                />
-
-                <span className="min-w-0 flex-1 truncate text-left">
-                    {category.label}
-                </span>
-
-                {category.count !== undefined && (
-                    <span className="text-xs tabular-nums opacity-70">
-                        {category.count.toLocaleString("fr-FR")}
-                    </span>
-                )}
-            </Button>
-        );
-    }
+  function renderSpecialCategory(category: SpecialCategory) {
+    const selected = selectedSpecialCategory === category.type;
 
     return (
-        <aside
+      <Button
+        key={category.type}
+        variant="ghost"
+        aria-pressed={selected}
+        disabled={!onSelectSpecialCategory}
+        onClick={() => onSelectSpecialCategory?.(category.type)}
+        className={cn(
+          "h-11 w-full justify-start gap-3 px-3",
+          selected && "bg-accent text-accent-foreground",
+        )}
+      >
+        <Icon
+          icon={SPECIAL_CATEGORY_ICONS[category.type]}
+          className="size-4 shrink-0"
+        />
+
+        <span className="min-w-0 flex-1 truncate text-left">
+          {category.label}
+        </span>
+
+        {category.count !== undefined && (
+          <span className="text-xs tabular-nums opacity-70">
+            {category.count.toLocaleString("fr-FR")}
+          </span>
+        )}
+      </Button>
+    );
+  }
+
+  return (
+    <aside
+      className={cn(
+        "flex h-full min-h-0 min-w-0 flex-col",
+        "border-r bg-sidebar text-sidebar-foreground",
+        className,
+      )}
+    >
+      <div className="shrink-0 space-y-4 p-4">
+        <h2 className="text-lg font-semibold">Catégories</h2>
+
+        <SearchInput
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Rechercher..."
+          aria-label="Rechercher une catégorie"
+        />
+
+        <div className="flex flex-col gap-1">
+          {recentCategory && renderSpecialCategory(recentCategory)}
+
+          <Button
+            variant="ghost"
+            aria-pressed={isAllSelected}
+            onClick={() => onSelect(null)}
             className={cn(
-                "flex h-full min-h-0 min-w-0 flex-col",
-                "border-r bg-sidebar text-sidebar-foreground",
-                className,
+              "h-11 w-full justify-start gap-3 px-3",
+              isAllSelected && "bg-accent text-accent-foreground",
             )}
-        >
-            <div className="shrink-0 space-y-4 p-4">
-                <h2 className="text-lg font-semibold">
-                    Catégories
-                </h2>
+          >
+            <Icon icon={LayoutGrid} className="size-4 shrink-0" />
 
-                <SearchInput
-                    value={search}
-                    onChange={(event) =>
-                        setSearch(event.target.value)
-                    }
-                    placeholder="Rechercher..."
-                    aria-label="Rechercher une catégorie"
-                />
+            <span className="min-w-0 flex-1 truncate text-left">
+              {allLabel}
+            </span>
 
-                <div className="flex flex-col gap-1">
-                    {recentCategory &&
-                        renderSpecialCategory(recentCategory)}
+            {total !== undefined && (
+              <span className="text-xs tabular-nums opacity-70">
+                {total.toLocaleString("fr-FR")}
+              </span>
+            )}
+          </Button>
 
-                    <Button
-                        variant="ghost"
-                        aria-pressed={isAllSelected}
-                        onClick={() => onSelect(null)}
-                        className={cn(
-                            "h-11 w-full justify-start gap-3 px-3",
-                            isAllSelected &&
-                            "bg-accent text-accent-foreground",
-                        )}
-                    >
-                        <Icon
-                            icon={LayoutGrid}
-                            className="size-4 shrink-0"
-                        />
+          {favoritesCategory && renderSpecialCategory(favoritesCategory)}
+        </div>
+      </div>
 
-                        <span className="min-w-0 flex-1 truncate text-left">
-                            {allLabel}
-                        </span>
-
-                        {total !== undefined && (
-                            <span className="text-xs tabular-nums opacity-70">
-                                {total.toLocaleString("fr-FR")}
-                            </span>
-                        )}
-                    </Button>
-
-                    {favoritesCategory &&
-                        renderSpecialCategory(favoritesCategory)}
-                </div>
-            </div>
-
-            {isLoading ? (
-                <div
-                    className="
+      {isLoading ? (
+        <div
+          className="
             min-h-0 flex-1 space-y-1
             overflow-hidden px-4
           "
-                >
-                    {Array.from({ length: 10 }).map(
-                        (_, index) => (
-                            <Skeleton
-                                key={index}
-                                className="h-11 w-full"
-                            />
-                        ),
-                    )}
-                </div>
-            ) : error ? (
-                <div className="flex-1 space-y-3 p-4">
-                    <p
-                        role="alert"
-                        className="text-sm text-destructive"
-                    >
-                        {error.message}
-                    </p>
+        >
+          {Array.from({ length: 10 }).map((_, index) => (
+            <Skeleton key={index} className="h-11 w-full" />
+          ))}
+        </div>
+      ) : error ? (
+        <div className="flex-1 space-y-3 p-4">
+          <p role="alert" className="text-sm text-destructive">
+            {error.message}
+          </p>
 
-                    <Button
-                        variant="outline"
-                        onClick={onRetry}
-                    >
-                        Réessayer
-                    </Button>
-                </div>
-            ) : filteredCategories.length === 0 ? (
-                <div
-                    className="
+          <Button variant="outline" onClick={onRetry}>
+            Réessayer
+          </Button>
+        </div>
+      ) : filteredCategories.length === 0 ? (
+        <div
+          className="
             flex-1 px-3 py-6 text-center
             text-sm text-muted-foreground
           "
+        >
+          Aucune catégorie trouvée.
+        </div>
+      ) : (
+        <VirtualList
+          key={search}
+          items={filteredCategories}
+          itemHeight={48}
+          overscan={8}
+          getItemKey={(category) => category.categoryId}
+          renderItem={(category) => {
+            const selected =
+              selectedSpecialCategory === null &&
+              selectedCategoryId === category.categoryId;
+
+            return (
+              <div className="h-full px-4 pb-1">
+                <Button
+                  variant="ghost"
+                  aria-pressed={selected}
+                  onClick={() => onSelect(category.categoryId)}
+                  title={category.name}
+                  className={cn(
+                    "h-11 w-full justify-start",
+                    "gap-3 px-3 text-left",
+                    selected && "bg-accent text-accent-foreground",
+                  )}
                 >
-                    Aucune catégorie trouvée.
-                </div>
-            ) : (
-                <VirtualList
-                    key={search}
-                    items={filteredCategories}
-                    itemHeight={48}
-                    overscan={8}
-                    getItemKey={(category) =>
-                        category.categoryId
-                    }
-                    renderItem={(category) => {
-                        const selected =
-                            selectedSpecialCategory === null &&
-                            selectedCategoryId === category.categoryId;
+                  <Icon icon={FolderOpen} className="size-4 shrink-0" />
 
-                        return (
-                            <div className="h-full px-4 pb-1">
-                                <Button
-                                    variant="ghost"
-                                    aria-pressed={selected}
-                                    onClick={() =>
-                                        onSelect(category.categoryId)
-                                    }
-                                    title={category.name}
-                                    className={cn(
-                                        "h-11 w-full justify-start",
-                                        "gap-3 px-3 text-left",
-                                        selected &&
-                                        "bg-accent text-accent-foreground",
-                                    )}
-                                >
-                                    <Icon
-                                        icon={FolderOpen}
-                                        className="size-4 shrink-0"
-                                    />
+                  <span className="min-w-0 truncate">{category.name}</span>
+                </Button>
+              </div>
+            );
+          }}
+        />
+      )}
 
-                                    <span className="min-w-0 truncate">
-                                        {category.name}
-                                    </span>
-                                </Button>
-                            </div>
-                        );
-                    }}
-                />
-            )}
-
-            <div
-                className="
+      <div
+        className="
           shrink-0 border-t p-4
           text-xs text-muted-foreground
         "
+      >
+        {categories.length.toLocaleString("fr-FR")} catégories
+      </div>
+      {onClearHistory && selectedSpecialCategory === "recent" && (
+        <div className="mx-4 mb-3 flex flex-col gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="justify-start gap-2 text-muted-foreground hover:bg-transparent"
+            disabled={clearHistoryDisabled}
+            onClick={() => setClearTarget("type")}
+          >
+            Effacer ce type
+          </Button>
+          {onClearAllHistory && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="justify-start text-xs text-muted-foreground hover:bg-transparent"
+              disabled={clearHistoryDisabled}
+              onClick={() => setClearTarget("all")}
             >
-                {categories.length.toLocaleString("fr-FR")} catégories
-            </div>
-            {onClearHistory && selectedSpecialCategory === "recent" && (
-                <div className="mx-4 mb-3 flex flex-col gap-1">
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="justify-start gap-2 text-muted-foreground"
-                        disabled={clearHistoryDisabled}
-                        onClick={onClearHistory}
-                    >
-                        <Trash2 className="size-4" />
-                        Effacer ce type
-                    </Button>
-                    {onClearAllHistory && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className="justify-start text-xs text-muted-foreground"
-                            disabled={clearHistoryDisabled}
-                            onClick={onClearAllHistory}
-                        >
-                            Effacer tout l’historique
-                        </Button>
-                    )}
-                </div>
-            )}
-        </aside>
-    );
+              Effacer tout l’historique
+            </Button>
+          )}
+        </div>
+      )}
+      <AlertDialog
+        open={clearTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setClearTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {clearTarget === "all"
+                ? "Effacer tout l’historique ?"
+                : "Effacer l’historique de ce type ?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {clearTarget === "all"
+                ? "Toutes les lectures et progressions de la playlist active seront supprimées."
+                : "Les lectures et progressions de cette catégorie seront supprimées pour la playlist active."}{" "}
+              Les favoris seront conservés.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={clearHistoryDisabled}
+              onClick={() => {
+                if (clearTarget === "all") onClearAllHistory?.();
+                else if (clearTarget === "type") onClearHistory?.();
+                setClearTarget(null);
+              }}
+            >
+              Effacer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </aside>
+  );
 }
 
 export { CategorySidebar };

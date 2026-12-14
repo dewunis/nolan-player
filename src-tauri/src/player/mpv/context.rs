@@ -22,6 +22,13 @@ pub struct MpvContext {
 }
 
 impl MpvContext {
+    const LIVE_CACHE_SECONDS: &'static str = "6";
+    const VOD_CACHE_SECONDS: &'static str = "20";
+    const MAX_CACHE_BYTES: &'static str = "33554432";
+    const MAX_BACK_CACHE_BYTES: &'static str = "8388608";
+    const NETWORK_TIMEOUT_SECONDS: &'static str = "10";
+
+    #[cfg(test)]
     pub fn new(library_path: &Path) -> Result<Self, MpvError> {
         Self::with_window(library_path, None)
     }
@@ -43,6 +50,8 @@ impl MpvContext {
         context.set_option("idle", "yes")?;
         context.set_option("hwdec", "auto-safe")?;
         context.set_option("ytdl", "no")?;
+        context.set_option("osd-duration", "2000")?;
+        context.set_option("osd-level", "0")?;
 
         if let Some(window_handle) = window_handle {
             let window_id = (window_handle as u32).to_string();
@@ -111,6 +120,41 @@ impl MpvContext {
 
     pub fn load_file(&self, url: &str) -> Result<(), MpvError> {
         self.command(&["loadfile", url, "replace"])
+    }
+
+    pub fn configure_stream(&self, is_live: bool) -> Result<(), MpvError> {
+        let cache_seconds = if is_live {
+            Self::LIVE_CACHE_SECONDS
+        } else {
+            Self::VOD_CACHE_SECONDS
+        };
+
+        for (name, value) in [
+            ("cache", "yes"),
+            ("cache-secs", cache_seconds),
+            ("demuxer-max-bytes", Self::MAX_CACHE_BYTES),
+            ("demuxer-max-back-bytes", Self::MAX_BACK_CACHE_BYTES),
+            ("network-timeout", Self::NETWORK_TIMEOUT_SECONDS),
+            ("curl-max-retries", "3"),
+            ("curl-connect-timeout", "10"),
+            ("demuxer-readahead-secs", cache_seconds),
+            ("cache-pause-wait", "1"),
+            ("cache-pause-initial", "no"),
+            // Keep native protocol recovery defaults: http-reconnect is not
+            // an option supported by the bundled libmpv.
+            ("cache-pause", "yes"),
+        ] {
+            self.command(&["set", name, value])
+                .map_err(|error| match error {
+                    MpvError::Api { code, message } => MpvError::Api {
+                        code,
+                        message: format!("Option {name}: {message}"),
+                    },
+                    error => error,
+                })?;
+        }
+
+        Ok(())
     }
 
     pub fn stop(&self) -> Result<(), MpvError> {
@@ -283,7 +327,6 @@ impl MpvContext {
 
         MpvEvent::PropertyChange { property, value }
     }
-
 }
 
 impl Drop for MpvContext {
@@ -307,6 +350,60 @@ mod tests {
             .join("windows")
             .join("x86_64")
             .join("libmpv-2.dll")
+    }
+
+    #[test]
+    #[ignore = "Requires the bundled native libmpv DLL"]
+    fn configure_both_stream_profiles() {
+        let context = MpvContext::new(&library_path()).unwrap();
+        context.configure_stream(true).expect("Live stream options");
+        context.configure_stream(false).expect("VOD stream options");
+        context
+            .command(&["osd-msg-bar", "set", "volume", "42"])
+            .unwrap();
+        context
+            .command(&["osd-msg-bar", "set", "mute", "yes"])
+            .unwrap();
+        context.command(&["no-osd", "set", "mute", "no"]).unwrap();
+    }
+
+    #[test]
+    #[ignore = "Requires the bundled native libmpv DLL"]
+    fn configured_profiles_start_local_playback() {
+        for is_live in [true, false] {
+            let mut context = MpvContext::new(&library_path()).unwrap();
+            context.command(&["set", "vo", "null"]).unwrap();
+            context.command(&["set", "ao", "null"]).unwrap();
+            context.reset_speed().unwrap();
+            context.configure_stream(is_live).unwrap();
+            context.command(&["set", "pause", "no"]).unwrap();
+            // FFmpeg generates frames locally: no IPTV connection or fixture.
+            context
+                .load_file("av://lavfi:testsrc=size=32x32:rate=10:duration=1")
+                .unwrap();
+            let deadline = Instant::now() + Duration::from_secs(10);
+            let mut loaded = false;
+            let mut started = false;
+            while Instant::now() < deadline {
+                match context.wait_event(Duration::from_millis(50)) {
+                    MpvEvent::FileLoaded => loaded = true,
+                    MpvEvent::PlaybackRestart => {
+                        started = true;
+                        break;
+                    }
+                    MpvEvent::EndFile {
+                        reason: MpvEndReason::Error,
+                        error_message,
+                        ..
+                    } => {
+                        panic!("Local playback failed: {error_message:?}");
+                    }
+                    _ => {}
+                }
+            }
+            context.stop().unwrap();
+            assert!(loaded && started, "Playback did not start (live={is_live})");
+        }
     }
 
     #[test]

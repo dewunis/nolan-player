@@ -1,6 +1,7 @@
 pub mod activity;
 pub mod activity_commands;
 pub mod auth;
+pub mod cast;
 pub mod catalog_service;
 pub mod client;
 pub mod commands;

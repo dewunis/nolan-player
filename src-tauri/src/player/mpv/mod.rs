@@ -19,8 +19,9 @@ pub use events::{MpvEndReason, MpvEvent};
 
 pub use properties::{MpvProperty, MpvPropertyValue};
 
-pub use tracks::{MediaTrack, MediaTracks, TrackType};
+pub use tracks::MediaTracks;
 
-pub use playback_controls::{
-    MAX_PLAYBACK_SPEED, MIN_PLAYBACK_SPEED, is_valid_playback_speed,
-};
+#[cfg(test)]
+pub use tracks::{MediaTrack, TrackType};
+
+pub use playback_controls::{MAX_PLAYBACK_SPEED, MIN_PLAYBACK_SPEED, is_valid_playback_speed};

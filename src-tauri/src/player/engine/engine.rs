@@ -145,6 +145,12 @@ impl PlaybackEngine {
     }
 
     pub async fn load(&self, pool: &SqlitePool, request: PlaybackRequest) -> Result<(), String> {
+        // Cancel the old session's pending recovery before resolving a new URL.
+        if let Ok(worker) = self.inner.worker.lock()
+            && let Some(worker) = worker.as_ref()
+        {
+            worker.cancel_recovery();
+        }
         let request_id = {
             let mut state = self.inner.shared.lock();
 
@@ -164,6 +170,8 @@ impl PlaybackEngine {
     }
 
     fn load_resolved(&self, request_id: u64, media: PlaybackMedia, url: Url) -> Result<(), String> {
+        let is_live = media.media_type == crate::player::models::PlaybackMediaType::Live;
+
         let mut worker = self
             .inner
             .worker
@@ -194,12 +202,12 @@ impl PlaybackEngine {
             (session_id, volume, muted)
         };
 
-        if let Some(mut previous) = worker.take() {
-            if let Err(error) = previous.shutdown() {
-                self.fail_session(session_id, error.clone());
+        if let Some(mut previous) = worker.take()
+            && let Err(error) = previous.shutdown()
+        {
+            self.fail_session(session_id, error.clone());
 
-                return Err(error);
-            }
+            return Err(error);
         }
 
         {
@@ -243,14 +251,18 @@ impl PlaybackEngine {
             if let Some(volume) = volume {
                 next_worker.send(PlayerCommand::SetVolume {
                     volume: volume.clamp(0.0, 100.0).round() as u8,
+                    show_osd: false,
                 })?;
             }
 
             if let Some(muted) = muted {
-                next_worker.send(PlayerCommand::SetMute { muted })?;
+                next_worker.send(PlayerCommand::SetMute {
+                    muted,
+                    show_osd: false,
+                })?;
             }
 
-            next_worker.send(PlayerCommand::Load { url })?;
+            next_worker.send(PlayerCommand::Load { url, is_live })?;
 
             Ok(())
         })();
@@ -279,11 +291,15 @@ impl PlaybackEngine {
     pub fn set_volume(&self, volume: u8) -> Result<(), String> {
         self.send(PlayerCommand::SetVolume {
             volume: volume.min(100),
+            show_osd: true,
         })
     }
 
     pub fn set_mute(&self, muted: bool) -> Result<(), String> {
-        self.send(PlayerCommand::SetMute { muted })
+        self.send(PlayerCommand::SetMute {
+            muted,
+            show_osd: true,
+        })
     }
 
     pub fn select_audio_track(&self, track_id: i64) -> Result<(), String> {
@@ -425,10 +441,11 @@ impl PlaybackEngine {
             state.sessions.next_request();
         }
 
-        if let Some(worker) = worker.as_ref() {
-            if worker.is_running() {
-                return worker.send(PlayerCommand::Stop);
-            }
+        if let Some(worker) = worker.as_ref()
+            && worker.is_running()
+        {
+            worker.cancel_recovery();
+            return worker.send(PlayerCommand::Stop);
         }
 
         Ok(())
@@ -506,13 +523,12 @@ impl PlaybackEngine {
                     if let PlayerWorkerEvent::Mpv {
                         event: MpvEvent::Interaction { action },
                     } = &event
+                        && state.machine.snapshot().status.is_active()
                     {
-                        if state.machine.snapshot().status.is_active() {
-                            let _ = shared.interactions.send(SessionInteraction {
-                                session_id,
-                                action: *action,
-                            });
-                        }
+                        let _ = shared.interactions.send(SessionInteraction {
+                            session_id,
+                            action: *action,
+                        });
                     }
 
                     let is_position_event = matches!(

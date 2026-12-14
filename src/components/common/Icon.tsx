@@ -2,20 +2,20 @@ import type { LucideIcon, LucideProps } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type IconProps = Omit<LucideProps, "size"> & {
-    icon: LucideIcon;
+  icon: LucideIcon;
 };
 
 export function Icon({
-    icon: Component,
-    strokeWidth = 2,
-    className,
-    ...props
+  icon: Component,
+  strokeWidth = 2,
+  className,
+  ...props
 }: IconProps) {
-    return (
-        <Component
-            strokeWidth={strokeWidth}
-            className={cn("size-5 shrink-0", className)}
-            {...props}
-        />
-    );
+  return (
+    <Component
+      strokeWidth={strokeWidth}
+      className={cn("size-5 shrink-0", className)}
+      {...props}
+    />
+  );
 }

@@ -25,7 +25,7 @@ pub struct MovieDetails {
 
     pub genres: Vec<String>,
 
-    pub cast: Vec<String>,
+    pub cast: Vec<crate::iptv::cast::CastMember>,
 
     pub director: Option<String>,
 

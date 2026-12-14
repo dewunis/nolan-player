@@ -32,6 +32,7 @@ pub struct PlaybackSnapshot {
     pub paused: bool,
 
     pub buffering: bool,
+    pub reconnecting: bool,
 
     pub volume: Option<f64>,
 
@@ -63,6 +64,7 @@ impl Default for PlaybackSnapshot {
 
             paused: false,
             buffering: false,
+            reconnecting: false,
 
             volume: None,
             muted: None,

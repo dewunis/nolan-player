@@ -23,5 +23,4 @@ impl Catalog {
     pub fn total_items(&self) -> usize {
         self.channels.len() + self.movies.len() + self.series.len()
     }
-
 }

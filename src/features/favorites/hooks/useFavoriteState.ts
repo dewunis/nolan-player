@@ -10,16 +10,31 @@ export function useFavoriteState(mediaType: MediaType) {
   const query = useQuery({
     queryKey: favoritesQueryKeys.ids(playlistId ?? "", mediaType),
     enabled: Boolean(playlistId),
-    queryFn: () => activityRepository.getFavorites({ playlistId: playlistId!, mediaType }),
+    queryFn: () =>
+      activityRepository.getFavorites({ playlistId: playlistId!, mediaType }),
     staleTime: 30_000,
   });
   const mutation = useMutation({
-    mutationFn: (mediaId: number) => activityRepository.toggleFavorite({ playlistId: playlistId!, mediaType, mediaId }),
+    mutationFn: (mediaId: number) =>
+      activityRepository.toggleFavorite({
+        playlistId: playlistId!,
+        mediaType,
+        mediaId,
+      }),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: favoritesQueryKeys.playlist(playlistId ?? "") });
-      void client.invalidateQueries({ queryKey: ["iptv", "catalog", playlistId] });
+      void client.invalidateQueries({
+        queryKey: favoritesQueryKeys.playlist(playlistId ?? ""),
+      });
+      void client.invalidateQueries({
+        queryKey: ["iptv", "catalog", playlistId],
+      });
     },
   });
   const ids = new Set((query.data ?? []).map((favorite) => favorite.mediaId));
-  return { ids, isFavorite: (mediaId: number) => ids.has(mediaId), toggle: mutation.mutate, isPending: mutation.isPending };
+  return {
+    ids,
+    isFavorite: (mediaId: number) => ids.has(mediaId),
+    toggle: mutation.mutate,
+    isPending: mutation.isPending,
+  };
 }

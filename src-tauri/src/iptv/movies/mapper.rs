@@ -281,7 +281,7 @@ pub(super) fn map_movie_details(local: LocalMovie, response: &Value) -> MovieDet
 
     let genres = first_list(info, &["genre", "genres"], &[',', '/', '|']);
 
-    let cast = first_list(info, &["cast", "actors"], &[',', '|']);
+    let cast = crate::iptv::cast::read_cast(info);
 
     let director = first_string(info, &["director"]);
 

@@ -10,12 +10,14 @@ pub fn status_uses_video_area(status: PlaybackStatus) -> bool {
             | PlaybackStatus::Ready
             | PlaybackStatus::Buffering
             | PlaybackStatus::Error
+            | PlaybackStatus::Ended
     )
 }
 
 pub const OVERLAY_HEIGHT: f64 = 58.0;
 
-pub const OVERLAY_VOD_HEIGHT: f64 = 96.0;
+// The controls remain 96px high; the transparent area above holds the preview.
+pub const OVERLAY_VOD_HEIGHT: f64 = 132.0;
 
 pub const OVERLAY_MENU_HEIGHT: f64 = 340.0;
 
@@ -68,6 +70,7 @@ mod tests {
             PlaybackStatus::Ready,
             PlaybackStatus::Buffering,
             PlaybackStatus::Error,
+            PlaybackStatus::Ended,
         ] {
             assert!(status_uses_video_area(status));
         }
@@ -75,7 +78,6 @@ mod tests {
             PlaybackStatus::Playing,
             PlaybackStatus::Paused,
             PlaybackStatus::Stopped,
-            PlaybackStatus::Ended,
             PlaybackStatus::Idle,
         ] {
             assert!(!status_uses_video_area(status));
@@ -94,7 +96,7 @@ mod tests {
 
     #[test]
     fn vod_overlay_height() {
-        assert_eq!(resolve_height(true, false), 96.0,);
+        assert_eq!(resolve_height(true, false), 132.0,);
     }
 
     #[test]

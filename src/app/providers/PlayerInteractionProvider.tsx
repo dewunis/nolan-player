@@ -1,13 +1,9 @@
 import type { PropsWithChildren } from "react";
 
-import {
-    useNativePlayerInteractions,
-} from "@/features/player/hooks/useNativePlayerInteractions";
+import { useNativePlayerInteractions } from "@/features/player/hooks/useNativePlayerInteractions";
 
-export function PlayerInteractionProvider({
-    children,
-}: PropsWithChildren) {
-    useNativePlayerInteractions();
+export function PlayerInteractionProvider({ children }: PropsWithChildren) {
+  useNativePlayerInteractions();
 
-    return <>{children}</>;
+  return <>{children}</>;
 }

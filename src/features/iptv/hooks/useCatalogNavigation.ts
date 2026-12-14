@@ -9,13 +9,19 @@ export type CatalogNavigationState = {
   autoplay: boolean;
 };
 
-export function useCatalogNavigation(mediaType: MediaType, items: CatalogItem[]) {
+export function useCatalogNavigation(
+  mediaType: MediaType,
+  items: CatalogItem[],
+) {
   const location = useLocation();
   const [params] = useSearchParams();
   const playlistId = usePlaylistStore((state) => state.activePlaylistId);
   const state = location.state as CatalogNavigationState | null;
   const mediaId = Number(params.get("mediaId"));
-  const matches = state?.playlistId === playlistId && state?.mediaType === mediaType && state?.item?.id === mediaId;
+  const matches =
+    state?.playlistId === playlistId &&
+    state?.mediaType === mediaType &&
+    state?.item?.id === mediaId;
 
   return {
     item: matches ? state.item : items.find((item) => item.id === mediaId),

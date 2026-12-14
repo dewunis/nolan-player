@@ -22,13 +22,24 @@ export function CatalogLoadMore({ catalog, label }: CatalogLoadMoreProps) {
         variant="outline"
         disabled={catalog.isFetching || catalog.isSearching}
         aria-label={`${catalog.isFetchNextPageError ? "Réessayer" : "Charger plus"} : ${label}`}
-        onClick={() => { void (catalog.isFetchNextPageError ? catalog.retry() : catalog.loadMore()); }}
+        onClick={() => {
+          void (catalog.isFetchNextPageError
+            ? catalog.retry()
+            : catalog.loadMore());
+        }}
       >
-        {catalog.isFetchingNextPage && <LoaderCircle className="size-4 animate-spin" />}
-        {catalog.isFetchingNextPage ? "Chargement..." : catalog.isFetchNextPageError ? "Réessayer" : "Charger plus"}
+        {catalog.isFetchingNextPage && (
+          <LoaderCircle className="size-4 animate-spin" />
+        )}
+        {catalog.isFetchingNextPage
+          ? "Chargement..."
+          : catalog.isFetchNextPageError
+            ? "Réessayer"
+            : "Charger plus"}
       </Button>
       <p aria-live="polite" className="text-xs text-muted-foreground">
-        {catalog.items.length.toLocaleString("fr-FR")} sur {catalog.total.toLocaleString("fr-FR")}
+        {catalog.items.length.toLocaleString("fr-FR")} sur{" "}
+        {catalog.total.toLocaleString("fr-FR")}
       </p>
     </div>
   );

@@ -13,18 +13,13 @@ interface UsePlayerShortcutsOptions {
   allowDisplayModes?: boolean;
 }
 
-function isInteractiveTarget(
-  target: EventTarget | null,
-) {
+function isInteractiveTarget(target: EventTarget | null) {
   if (!(target instanceof Element)) {
     return false;
   }
 
   return Boolean(
-    (
-      target instanceof HTMLElement &&
-      target.isContentEditable
-    ) ||
+    (target instanceof HTMLElement && target.isContentEditable) ||
     target.closest(
       [
         "input",
@@ -57,9 +52,7 @@ export function usePlayerShortcuts({
       return;
     }
 
-    async function handleKeyDown(
-      event: KeyboardEvent,
-    ) {
+    async function handleKeyDown(event: KeyboardEvent) {
       if (
         event.defaultPrevented ||
         event.isComposing ||
@@ -73,8 +66,7 @@ export function usePlayerShortcuts({
         return;
       }
 
-      const { snapshot, connected } =
-        usePlayerStore.getState();
+      const { snapshot, connected } = usePlayerStore.getState();
 
       if (!connected || !snapshot.media) {
         return;
@@ -82,12 +74,9 @@ export function usePlayerShortcuts({
 
       const key = event.key.toLowerCase();
 
-      const active = [
-        "playing",
-        "paused",
-        "buffering",
-        "ready",
-      ].includes(snapshot.status);
+      const active = ["playing", "paused", "buffering", "ready"].includes(
+        snapshot.status,
+      );
 
       if (!active && key !== "escape") {
         return;
@@ -103,19 +92,16 @@ export function usePlayerShortcuts({
         isOnDemand &&
         snapshot.seekable === true;
 
-      let operation:
-        (() => Promise<void>) | null = null;
+      let operation: (() => Promise<void>) | null = null;
 
-      const seekOffset =
-        getSeekShortcutOffset(event.key);
+      const seekOffset = getSeekShortcutOffset(event.key);
 
       if (seekOffset !== null) {
         if (!canSeek) {
           return;
         }
 
-        operation = () =>
-          playerRepository.seekRelative(seekOffset);
+        operation = () => playerRepository.seekRelative(seekOffset);
       } else {
         switch (key) {
           case " ":
@@ -128,19 +114,14 @@ export function usePlayerShortcuts({
 
           case "m":
             operation = () =>
-              playerRepository.setMute(
-                !(snapshot.muted ?? false),
-              );
+              playerRepository.setMute(!(snapshot.muted ?? false));
 
             break;
 
           case "arrowup":
             operation = () =>
               playerRepository.setVolume(
-                Math.min(
-                  100,
-                  (snapshot.volume ?? 100) + 5,
-                ),
+                Math.min(100, (snapshot.volume ?? 100) + 5),
               );
 
             break;
@@ -148,10 +129,7 @@ export function usePlayerShortcuts({
           case "arrowdown":
             operation = () =>
               playerRepository.setVolume(
-                Math.max(
-                  0,
-                  (snapshot.volume ?? 100) - 5,
-                ),
+                Math.max(0, (snapshot.volume ?? 100) - 5),
               );
 
             break;
@@ -163,12 +141,9 @@ export function usePlayerShortcuts({
                   return;
                 }
 
-                const fullscreen =
-                  await fullscreenService.isFullscreen();
+                const fullscreen = await fullscreenService.isFullscreen();
 
-                await fullscreenService.setFullscreen(
-                  !fullscreen,
-                );
+                await fullscreenService.setFullscreen(!fullscreen);
               };
             }
 
@@ -177,12 +152,8 @@ export function usePlayerShortcuts({
           case "escape":
             if (allowDisplayModes) {
               operation = async () => {
-                if (
-                  await fullscreenService.isFullscreen()
-                ) {
-                  await fullscreenService.setFullscreen(
-                    false,
-                  );
+                if (await fullscreenService.isFullscreen()) {
+                  await fullscreenService.setFullscreen(false);
                 }
               };
             }
@@ -192,12 +163,8 @@ export function usePlayerShortcuts({
           case "p":
             if (allowDisplayModes) {
               operation = async () => {
-                if (
-                  await fullscreenService.isFullscreen()
-                ) {
-                  await fullscreenService.setFullscreen(
-                    false,
-                  );
+                if (await fullscreenService.isFullscreen()) {
+                  await fullscreenService.setFullscreen(false);
                 }
 
                 await pipService.open();
@@ -225,25 +192,17 @@ export function usePlayerShortcuts({
         usePlayerStore
           .getState()
           .setCommandError(
-            error instanceof Error
-              ? error.message
-              : String(error),
+            error instanceof Error ? error.message : String(error),
           );
       } finally {
         executingRef.current = false;
       }
     }
 
-    window.addEventListener(
-      "keydown",
-      handleKeyDown,
-    );
+    window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      window.removeEventListener(
-        "keydown",
-        handleKeyDown,
-      );
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [enabled, allowDisplayModes]);
 }

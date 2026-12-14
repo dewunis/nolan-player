@@ -61,6 +61,7 @@ export interface PlaybackSnapshot {
   paused: boolean;
 
   buffering: boolean;
+  reconnecting: boolean;
 
   volume: number | null;
 

@@ -144,9 +144,14 @@ Before submitting a pull request, run the relevant checks.
 Frontend:
 
 ```bash
-bunx tsc -p tsconfig.app.json --noEmit
+bun run format:check
+bun run typecheck
 bun run build
 ```
+
+Run `bun run format` to format frontend source and project documents with Prettier.
+Generated files, native dependencies and lockfiles are excluded in `.prettierignore`.
+Use `cargo fmt --all` for Rust; Prettier does not format Rust source.
 
 Backend:
 

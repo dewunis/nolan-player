@@ -56,6 +56,7 @@ impl MediaTracks {
         result
     }
 
+    #[cfg(test)]
     pub fn selected_audio(&self) -> Option<i64> {
         self.audio
             .iter()
@@ -63,6 +64,7 @@ impl MediaTracks {
             .map(|track| track.id)
     }
 
+    #[cfg(test)]
     pub fn selected_subtitle(&self) -> Option<i64> {
         self.subtitles
             .iter()
@@ -78,6 +80,7 @@ impl MediaTracks {
         self.subtitles.iter().any(|track| track.id == id)
     }
 
+    #[cfg(test)]
     pub fn is_empty(&self) -> bool {
         self.audio.is_empty() && self.subtitles.is_empty()
     }

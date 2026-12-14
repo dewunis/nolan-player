@@ -5,7 +5,10 @@ import { useSearchParams } from "react-router";
 import { useCategories } from "@/features/iptv/hooks/useCategories";
 import { useCatalog } from "@/features/iptv/hooks/useCatalog";
 
-import type { CatalogItem, CatalogSpecialCategory } from "@/core/iptv/catalog.types";
+import type {
+  CatalogItem,
+  CatalogSpecialCategory,
+} from "@/core/iptv/catalog.types";
 import { useActivityCounts } from "@/features/history";
 
 import type {
@@ -31,16 +34,19 @@ export function useVodCatalog(mediaType: VodMediaType) {
 
   const [selectedItem, setSelectedItem] = useState<CatalogItem | null>(null);
 
-  const [selectedSpecialCategory, setSelectedSpecialCategory] = useState<CatalogSpecialCategory | null>(() => {
-    const value = searchParams.get("special");
-    return value === "recent" || value === "favorites" ? value : null;
-  });
+  const [selectedSpecialCategory, setSelectedSpecialCategory] =
+    useState<CatalogSpecialCategory | null>(() => {
+      const value = searchParams.get("special");
+      return value === "recent" || value === "favorites" ? value : null;
+    });
 
   const specialParam = searchParams.get("special");
 
   useEffect(() => {
     const value = specialParam;
-    setSelectedSpecialCategory(value === "recent" || value === "favorites" ? value : null);
+    setSelectedSpecialCategory(
+      value === "recent" || value === "favorites" ? value : null,
+    );
     setSelectedCategoryId(null);
   }, [specialParam]);
 
@@ -75,11 +81,12 @@ export function useVodCatalog(mediaType: VodMediaType) {
           categoryId: selectedCategoryId,
         };
 
-  const title = selectedSpecialCategory === "recent"
-    ? "Vu récemment"
-    : selectedSpecialCategory === "favorites"
-      ? "Favoris"
-      : selectedCategory?.name ?? config.allLabel;
+  const title =
+    selectedSpecialCategory === "recent"
+      ? "Vu récemment"
+      : selectedSpecialCategory === "favorites"
+        ? "Favoris"
+        : (selectedCategory?.name ?? config.allLabel);
 
   const selectCategory = useCallback((categoryId: string | null) => {
     setSelectedCategoryId(categoryId);
@@ -87,11 +94,14 @@ export function useVodCatalog(mediaType: VodMediaType) {
     setSelectedItem(null);
   }, []);
 
-  const selectSpecialCategory = useCallback((category: CatalogSpecialCategory) => {
-    setSelectedSpecialCategory(category);
-    setSelectedCategoryId(null);
-    setSelectedItem(null);
-  }, []);
+  const selectSpecialCategory = useCallback(
+    (category: CatalogSpecialCategory) => {
+      setSelectedSpecialCategory(category);
+      setSelectedCategoryId(null);
+      setSelectedItem(null);
+    },
+    [],
+  );
 
   const selectItem = useCallback((item: CatalogItem) => {
     setSelectedItem(item);
@@ -110,13 +120,13 @@ export function useVodCatalog(mediaType: VodMediaType) {
     setSelectedItem(null);
   }, []);
 
-    const gridKey = JSON.stringify([
-        mediaType,
-        selectedCategoryId,
-        selectedSpecialCategory,
-        catalogQuery.debouncedSearch,
-        sort,
-    ]);
+  const gridKey = JSON.stringify([
+    mediaType,
+    selectedCategoryId,
+    selectedSpecialCategory,
+    catalogQuery.debouncedSearch,
+    sort,
+  ]);
 
   return {
     mediaType,
@@ -151,8 +161,22 @@ export function useVodCatalog(mediaType: VodMediaType) {
     selectCategory,
     selectSpecialCategory,
     specialCategories: [
-      { type: "recent" as const, label: "Vu récemment", count: mediaType === "movie" ? activityCounts.data?.movieRecent : activityCounts.data?.seriesRecent },
-      { type: "favorites" as const, label: "Favoris", count: mediaType === "movie" ? activityCounts.data?.movieFavorites : activityCounts.data?.seriesFavorites },
+      {
+        type: "recent" as const,
+        label: "Vu récemment",
+        count:
+          mediaType === "movie"
+            ? activityCounts.data?.movieRecent
+            : activityCounts.data?.seriesRecent,
+      },
+      {
+        type: "favorites" as const,
+        label: "Favoris",
+        count:
+          mediaType === "movie"
+            ? activityCounts.data?.movieFavorites
+            : activityCounts.data?.seriesFavorites,
+      },
     ],
 
     items: catalogQuery.items,

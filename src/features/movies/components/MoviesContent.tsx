@@ -15,122 +15,116 @@ import { useMovies } from "../hooks/useMovies";
 import { MovieDetails } from "./MovieDetails";
 import { MoviePlayer } from "./MoviePlayer";
 
-type MoviesView =
-    | "catalog"
-    | "details"
-    | "player";
+type MoviesView = "catalog" | "details" | "player";
 
 export function MoviesContent() {
-    const movies = useMovies();
+  const movies = useMovies();
   const navigation = useCatalogNavigation("movie", movies.items);
   const handledNavigation = useRef<string | null>(null);
-    const [searchParams] = useSearchParams();
-    const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
-    const playlistId = usePlaylistStore(
-        (state) => state.activePlaylistId,
-    );
+  const playlistId = usePlaylistStore((state) => state.activePlaylistId);
 
-    const [view, setView] =
-        useState<MoviesView>("catalog");
+  const [view, setView] = useState<MoviesView>("catalog");
 
-    const [activeMovie, setActiveMovie] =
-        useState<CatalogItem | null>(null);
+  const [activeMovie, setActiveMovie] = useState<CatalogItem | null>(null);
 
-    const [startPosition, setStartPosition] = useState(0);
+  const [startPosition, setStartPosition] = useState(0);
 
-    function openMovie(item: CatalogItem) {
-        setActiveMovie(item);
+  function openMovie(item: CatalogItem) {
+    setActiveMovie(item);
 
-        setView("details");
+    setView("details");
+  }
+
+  function closeMovie() {
+    const returnTo = searchParams.get("returnTo");
+    setView("catalog");
+
+    setActiveMovie(null);
+
+    movies.clearSelectedItem();
+
+    if (returnTo) navigate(returnTo);
+  }
+
+  function playMovie(item: CatalogItem, position = 0) {
+    if (!playlistId) {
+      return;
     }
 
-    function closeMovie() {
-        const returnTo = searchParams.get("returnTo");
-        setView("catalog");
+    setActiveMovie(item);
+    setStartPosition(position);
 
-        setActiveMovie(null);
+    setView("player");
+  }
 
-        movies.clearSelectedItem();
+  function closePlayer() {
+    setView("details");
+  }
 
-        if (returnTo) navigate(returnTo);
+  const catalogHidden = view !== "catalog";
+
+  useEffect(() => {
+    if (
+      !navigation.item ||
+      handledNavigation.current === navigation.navigationKey
+    )
+      return;
+    handledNavigation.current = navigation.navigationKey;
+    if (navigation.autoplay)
+      playMovie(
+        navigation.item,
+        navigation.item.completed ? 0 : (navigation.item.positionSeconds ?? 0),
+      );
+    else openMovie(navigation.item);
+  }, [navigation.item, navigation.autoplay, navigation.navigationKey]);
+
+  useEffect(() => {
+    if (view === "catalog" && movies.selectedItem) {
+      openMovie(movies.selectedItem);
     }
+  }, [movies.selectedItem, view]);
 
-    function playMovie(item: CatalogItem, position = 0) {
-        if (!playlistId) {
-            return;
-        }
+  return (
+    <div className="relative h-full min-h-0 w-full overflow-hidden">
+      {/* Catalog */}
+      <div
+        inert={catalogHidden}
+        aria-hidden={catalogHidden}
+        className={cn(
+          "h-full min-h-0 w-full",
+          catalogHidden && "pointer-events-none invisible",
+        )}
+      >
+        <VodCatalog catalog={movies} onSelectItem={openMovie} />
+      </div>
 
-        setActiveMovie(item);
-        setStartPosition(position);
-
-        setView("player");
-    }
-
-    function closePlayer() {
-        setView("details");
-    }
-
-    const catalogHidden =
-        view !== "catalog";
-
-    useEffect(() => {
-        if (!navigation.item || handledNavigation.current === navigation.navigationKey) return;
-        handledNavigation.current = navigation.navigationKey;
-        if (navigation.autoplay) playMovie(navigation.item, navigation.item.completed ? 0 : navigation.item.positionSeconds ?? 0);
-        else openMovie(navigation.item);
-    }, [navigation.item, navigation.autoplay, navigation.navigationKey]);
-
-    useEffect(() => {
-        if (view === "catalog" && movies.selectedItem) {
-            openMovie(movies.selectedItem);
-        }
-    }, [movies.selectedItem, view]);
-
-    return (
-        <div className="relative h-full min-h-0 w-full overflow-hidden">
-            {/* Catalog */}
-            <div
-                inert={catalogHidden}
-                aria-hidden={catalogHidden}
-                className={cn(
-                    "h-full min-h-0 w-full",
-                    catalogHidden &&
-                    "pointer-events-none invisible",
-                )}
-            >
-                <VodCatalog
-                    catalog={movies}
-                    onSelectItem={openMovie}
-                />
-            </div>
-
-            {/* Movie details */}
-            {activeMovie && view === "details" && (
-                <div className="absolute inset-0 z-10 overflow-hidden bg-background">
-                    <MovieDetails
-                        key={activeMovie.id}
-                        item={activeMovie}
-                        onBack={closeMovie}
-                        onPlay={playMovie}
-                    />
-                </div>
-            )}
-
-            {/* Movie player */}
-            {activeMovie &&
-                playlistId &&
-                view === "player" && (
-                    <div className="absolute inset-0 z-20 overflow-hidden bg-background">
-                        <MoviePlayer
-                            key={`${playlistId}:${activeMovie.id}`}
-                            playlistId={playlistId}
-                            movie={activeMovie}
-                            initialPosition={startPosition}
-                            onBack={closePlayer}
-                        />
-                    </div>
-                )}
+      {/* Movie details */}
+      {activeMovie && view === "details" && (
+        <div className="absolute inset-0 z-10 overflow-hidden bg-background">
+          <MovieDetails
+            key={activeMovie.id}
+            item={activeMovie}
+            onBack={closeMovie}
+            onPlay={playMovie}
+          />
         </div>
-    );
+      )}
+
+      {/* Movie player */}
+      {activeMovie && playlistId && view === "player" && (
+        <div className="absolute inset-0 z-20 overflow-hidden bg-background">
+          <MoviePlayer
+            key={`${playlistId}:${activeMovie.id}`}
+            playlistId={playlistId}
+            movie={activeMovie}
+            initialPosition={startPosition}
+            onBack={closePlayer}
+          />
+        </div>
+      )}
+    </div>
+  );
 }

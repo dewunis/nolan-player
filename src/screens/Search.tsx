@@ -76,11 +76,46 @@ function ChannelResult({
   );
 }
 
-function SearchLoading() {
+function SearchLoading({ type }: { type: SearchType }) {
+  const sections =
+    type === "all" ? (["live", "movie", "series"] as const) : [type];
+
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
-      {Array.from({ length: 6 }, (_, index) => (
-        <Skeleton key={index} className="aspect-[2/3] rounded-xl" />
+    <div
+      role="status"
+      aria-label="Chargement des résultats"
+      className="space-y-10"
+    >
+      {sections.map((section) => (
+        <section key={section} className="space-y-4" aria-hidden="true">
+          <h2 className="text-xl font-semibold">
+            {section === "live"
+              ? "Chaînes TV"
+              : section === "movie"
+                ? "Films"
+                : "Séries"}
+          </h2>
+          {section === "live" ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }, (_, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-3 rounded-xl border bg-card p-3"
+                >
+                  <Skeleton className="size-12 shrink-0 rounded-lg" />
+                  <Skeleton className="h-4 flex-1" />
+                  <Skeleton className="size-8 shrink-0 rounded-md" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
+              {Array.from({ length: 6 }, (_, index) => (
+                <Skeleton key={index} className="aspect-[2/3] rounded-xl" />
+              ))}
+            </div>
+          )}
+        </section>
       ))}
     </div>
   );
@@ -91,7 +126,8 @@ function Search() {
   const playlistId = usePlaylistStore((state) => state.activePlaylistId);
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
-  const type = isSearchType(params.get("type")) ? params.get("type")! : "all";
+  const requestedType = params.get("type");
+  const type = isSearchType(requestedType) ? requestedType : "all";
   const inputRef = useRef<HTMLInputElement>(null);
   const enabled = query.trim().length > 0;
   const live = useCatalog({
@@ -232,7 +268,7 @@ function Search() {
             </Empty>
           </div>
         ) : loading ? (
-          <SearchLoading />
+          <SearchLoading type={type} />
         ) : error ? (
           <div className="flex min-h-80 items-center justify-center">
             <Empty>

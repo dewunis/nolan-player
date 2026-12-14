@@ -6,11 +6,12 @@ use std::{
         mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError},
     },
     thread::{self, JoinHandle},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use crate::player::mpv::{MpvContext, MpvError, MpvEvent};
 
+use super::recovery::LiveRecovery;
 use super::{command::PlayerCommand, event::PlayerWorkerEvent};
 
 const COMMAND_QUEUE_SIZE: usize = 32;
@@ -21,10 +22,12 @@ const EVENT_WAIT_TIMEOUT: Duration = Duration::from_millis(50);
 pub struct PlayerWorker {
     command_tx: SyncSender<PlayerCommand>,
     shutdown: Arc<AtomicBool>,
+    recovery_cancelled: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
 }
 
 impl PlayerWorker {
+    #[cfg(test)]
     pub fn spawn(library_path: PathBuf) -> Result<(Self, Receiver<PlayerWorkerEvent>), String> {
         Self::spawn_with_window(library_path, None)
     }
@@ -40,6 +43,8 @@ impl PlayerWorker {
         let shutdown = Arc::new(AtomicBool::new(false));
 
         let worker_shutdown = Arc::clone(&shutdown);
+        let recovery_cancelled = Arc::new(AtomicBool::new(false));
+        let worker_recovery_cancelled = Arc::clone(&recovery_cancelled);
 
         let thread = thread::Builder::new()
             .name("nolan-player-worker".into())
@@ -50,6 +55,7 @@ impl PlayerWorker {
                     command_rx,
                     event_tx,
                     worker_shutdown,
+                    worker_recovery_cancelled,
                 );
             })
             .map_err(|error| format!("Impossible de démarrer le lecteur : {error}"))?;
@@ -57,6 +63,7 @@ impl PlayerWorker {
         let worker = Self {
             command_tx,
             shutdown,
+            recovery_cancelled,
             thread: Some(thread),
         };
 
@@ -83,6 +90,7 @@ impl PlayerWorker {
         command_rx: Receiver<PlayerCommand>,
         event_tx: mpsc::Sender<PlayerWorkerEvent>,
         shutdown: Arc<AtomicBool>,
+        recovery_cancelled: Arc<AtomicBool>,
     ) {
         let mut context = match MpvContext::with_window(&library_path, window_handle) {
             Ok(context) => context,
@@ -128,10 +136,16 @@ impl PlayerWorker {
             return;
         }
 
+        let mut recovery = LiveRecovery::default();
         'worker: while !shutdown.load(Ordering::Acquire) {
             for _ in 0..MAX_COMMANDS_PER_ITERATION {
                 match command_rx.try_recv() {
                     Ok(command) => {
+                        match &command {
+                            PlayerCommand::Load { url, is_live } => recovery.load(url, *is_live),
+                            PlayerCommand::Stop => recovery.cancel(),
+                            _ => {}
+                        }
                         let command_name = command.name().to_string();
 
                         let event = match Self::execute(&context, command) {
@@ -164,7 +178,29 @@ impl PlayerWorker {
                 break;
             }
 
+            if recovery_cancelled.load(Ordering::Acquire) {
+                recovery.cancel();
+            }
+            if let Some(url) = recovery.take_due(Instant::now())
+                && let Err(error) = context.load_file(url.as_str())
+            {
+                recovery.cancel();
+                let _ = event_tx.send(PlayerWorkerEvent::CommandFailed {
+                    command: "load".into(),
+                    message: error.to_string(),
+                });
+            }
+
             let event = context.wait_event(EVENT_WAIT_TIMEOUT);
+
+            if !recovery_cancelled.load(Ordering::Acquire)
+                && recovery.observe(&event, Instant::now())
+            {
+                if event_tx.send(PlayerWorkerEvent::Reconnecting).is_err() {
+                    break;
+                }
+                continue;
+            }
 
             match event {
                 MpvEvent::None => {}
@@ -202,8 +238,10 @@ impl PlayerWorker {
 
     fn execute(context: &MpvContext, command: PlayerCommand) -> Result<(), MpvError> {
         match command {
-            PlayerCommand::Load { url } => {
+            PlayerCommand::Load { url, is_live } => {
                 context.reset_speed()?;
+
+                context.configure_stream(is_live)?;
 
                 context.command(&["set", "pause", "no"])?;
 
@@ -216,16 +254,26 @@ impl PlayerWorker {
 
             PlayerCommand::Stop => context.stop(),
 
-            PlayerCommand::SetVolume { volume } => {
+            PlayerCommand::SetVolume { volume, show_osd } => {
                 let volume = volume.min(100).to_string();
 
-                context.command(&["set", "volume", &volume])
+                context.command(&[
+                    if show_osd { "osd-msg-bar" } else { "no-osd" },
+                    "set",
+                    "volume",
+                    &volume,
+                ])
             }
 
-            PlayerCommand::SetMute { muted } => {
+            PlayerCommand::SetMute { muted, show_osd } => {
                 let value = if muted { "yes" } else { "no" };
 
-                context.command(&["set", "mute", value])
+                context.command(&[
+                    if show_osd { "osd-msg-bar" } else { "no-osd" },
+                    "set",
+                    "mute",
+                    value,
+                ])
             }
 
             PlayerCommand::SelectAudioTrack { track_id } => context.select_audio_track(track_id),
@@ -248,6 +296,10 @@ impl PlayerWorker {
                 .thread
                 .as_ref()
                 .is_some_and(|thread| !thread.is_finished())
+    }
+
+    pub fn cancel_recovery(&self) {
+        self.recovery_cancelled.store(true, Ordering::Release);
     }
 
     pub fn shutdown(&mut self) -> Result<(), String> {
@@ -327,10 +379,18 @@ mod tests {
         let (mut worker, events) = start_worker();
 
         worker
-            .send(PlayerCommand::SetVolume { volume: 50 })
+            .send(PlayerCommand::SetVolume {
+                volume: 50,
+                show_osd: true,
+            })
             .unwrap();
 
-        worker.send(PlayerCommand::SetMute { muted: true }).unwrap();
+        worker
+            .send(PlayerCommand::SetMute {
+                muted: true,
+                show_osd: true,
+            })
+            .unwrap();
 
         let deadline = Instant::now() + Duration::from_secs(10);
 
@@ -372,7 +432,12 @@ mod tests {
 
         let url = Url::parse("https://www.w3schools.com/html/mov_bbb.mp4").unwrap();
 
-        worker.send(PlayerCommand::Load { url }).unwrap();
+        worker
+            .send(PlayerCommand::Load {
+                url,
+                is_live: false,
+            })
+            .unwrap();
 
         let deadline = Instant::now() + Duration::from_secs(60);
 
@@ -423,10 +488,18 @@ mod tests {
         let (mut worker, events) = start_worker();
 
         worker
-            .send(PlayerCommand::SetVolume { volume: 65 })
+            .send(PlayerCommand::SetVolume {
+                volume: 65,
+                show_osd: false,
+            })
             .unwrap();
 
-        worker.send(PlayerCommand::SetMute { muted: true }).unwrap();
+        worker
+            .send(PlayerCommand::SetMute {
+                muted: true,
+                show_osd: false,
+            })
+            .unwrap();
 
         let deadline = Instant::now() + Duration::from_secs(10);
 
@@ -471,7 +544,12 @@ mod tests {
 
         let url = Url::parse("https://www.w3schools.com/html/mov_bbb.mp4").unwrap();
 
-        worker.send(PlayerCommand::Load { url }).unwrap();
+        worker
+            .send(PlayerCommand::Load {
+                url,
+                is_live: false,
+            })
+            .unwrap();
 
         let deadline = Instant::now() + Duration::from_secs(30);
 
@@ -529,7 +607,12 @@ mod tests {
 
         let url = Url::parse("https://www.w3schools.com/html/mov_bbb.mp4").unwrap();
 
-        worker.send(PlayerCommand::Load { url }).unwrap();
+        worker
+            .send(PlayerCommand::Load {
+                url,
+                is_live: false,
+            })
+            .unwrap();
 
         let deadline = Instant::now() + Duration::from_secs(30);
 

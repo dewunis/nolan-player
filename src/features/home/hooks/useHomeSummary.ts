@@ -3,7 +3,6 @@ import { usePlaylistStore } from "@/features/playlists";
 import { usePlaylistSync } from "@/features/iptv/hooks/usePlaylistSync";
 import { iptvRepository } from "@/infra/iptv/tauri-iptv.repository";
 
-
 function useHomeSummary() {
   const activePlaylist = usePlaylistStore((state) =>
     state.playlists.find((playlist) => playlist.id === state.activePlaylistId),

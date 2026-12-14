@@ -1,7 +1,7 @@
 use reqwest::Url;
 
 pub enum PlayerCommand {
-    Load { url: Url },
+    Load { url: Url, is_live: bool },
 
     Play,
 
@@ -9,9 +9,9 @@ pub enum PlayerCommand {
 
     Stop,
 
-    SetVolume { volume: u8 },
+    SetVolume { volume: u8, show_osd: bool },
 
-    SetMute { muted: bool },
+    SetMute { muted: bool, show_osd: bool },
 
     SelectAudioTrack { track_id: i64 },
 
