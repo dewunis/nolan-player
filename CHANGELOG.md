@@ -1,3 +1,12 @@
+# [0.2.0](https://github.com/dewunis/nolan-player/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+### Bug Fixes
+
+* **build:** resolve LiveTV filename casing mismatch ([fdd0ca2](https://github.com/dewunis/nolan-player/commit/fdd0ca2539887d09e929c01b8d03c59041f81545))
+
+### Features
+
+* **series:** add automatic next episode playback ([f8c20a7](https://github.com/dewunis/nolan-player/commit/f8c20a70499c392db08cefd22401ad4b6f3d1edd))
 
 # 0.1.0 (2026-12-10)
 
