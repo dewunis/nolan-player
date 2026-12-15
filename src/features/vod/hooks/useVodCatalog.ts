@@ -20,13 +20,32 @@ import type {
 import { VOD_CATALOG_CONFIG } from "../constants/catalog";
 
 import { VOD_DEFAULT_SORT, isVodSortOrder } from "../constants/sort";
+import { useTranslation } from "react-i18next";
 
 export function useVodCatalog(mediaType: VodMediaType) {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
 
   const search = searchParams.get("q") ?? "";
 
   const config = VOD_CATALOG_CONFIG[mediaType];
+  const localizedConfig = {
+    ...config,
+    title: t(mediaType === "movie" ? "common:movies" : "common:series"),
+    allLabel: t(
+      mediaType === "movie"
+        ? "extra:catalog.allMovies"
+        : "extra:catalog.allSeries",
+    ),
+    recentLabel: t("extra:search.recent"),
+    favoritesLabel: t("common:favorites"),
+    emptyTitle: t(
+      mediaType === "movie"
+        ? "extra:catalog.noMovie"
+        : "extra:catalog.noSeries",
+    ),
+    emptyDescription: t("extra:catalog.modifyFilters"),
+  };
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
     null,
@@ -83,9 +102,9 @@ export function useVodCatalog(mediaType: VodMediaType) {
 
   const title =
     selectedSpecialCategory === "recent"
-      ? "Vu récemment"
+      ? t("extra:search.recent")
       : selectedSpecialCategory === "favorites"
-        ? "Favoris"
+        ? t("common:favorites")
         : (selectedCategory?.name ?? config.allLabel);
 
   const selectCategory = useCallback((categoryId: string | null) => {
@@ -131,7 +150,7 @@ export function useVodCatalog(mediaType: VodMediaType) {
   return {
     mediaType,
 
-    config,
+    config: localizedConfig,
 
     search,
 
@@ -163,7 +182,7 @@ export function useVodCatalog(mediaType: VodMediaType) {
     specialCategories: [
       {
         type: "recent" as const,
-        label: "Vu récemment",
+        label: t("extra:search.recent"),
         count:
           mediaType === "movie"
             ? activityCounts.data?.movieRecent
@@ -171,7 +190,7 @@ export function useVodCatalog(mediaType: VodMediaType) {
       },
       {
         type: "favorites" as const,
-        label: "Favoris",
+        label: t("common:favorites"),
         count:
           mediaType === "movie"
             ? activityCounts.data?.movieFavorites

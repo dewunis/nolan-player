@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import type { PlaybackRequest } from "@/core/player/types";
 
 import { playerRepository } from "@/infra/player/tauri-player.repository";
+import { translateBackendError } from "@/infra/i18n/translate-error";
 
 import { usePlayerStore } from "../stores/usePlayerStore";
 
@@ -22,9 +23,7 @@ export function usePlayer() {
       try {
         await operation();
       } catch (error) {
-        setCommandError(
-          error instanceof Error ? error.message : "Une erreur est survenue.",
-        );
+        setCommandError(translateBackendError(error));
 
         throw error;
       }

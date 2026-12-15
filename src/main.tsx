@@ -7,6 +7,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 import App from "./App";
+import "@/infra/i18n/i18n";
 
 import { AppWindowProvider } from "@/app/providers/AppWindowProvider";
 import { ThemeProvider } from "@/app/providers/ThemeProvider";

@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { ChevronLeft, ChevronRight, Clapperboard } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
 import type { SeriesEpisode, SeriesSeason } from "@/core/iptv/series.types";
 
@@ -34,6 +35,7 @@ export function EpisodeList({
   onSelectEpisode,
   onPlayEpisode,
 }: EpisodeListProps) {
+  const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   function scroll(direction: "left" | "right") {
@@ -56,13 +58,12 @@ export function EpisodeList({
     <section className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">Épisodes</h2>
+          <h2 className="text-xl font-semibold tracking-tight">
+            {t("content:episodes")}
+          </h2>
 
           <p className="text-xs text-muted-foreground">
-            {episodes.length.toLocaleString("fr-FR")}{" "}
-            {episodes.length > 1
-              ? "épisodes disponibles"
-              : "épisode disponible"}
+            {t("extra:catalog.episodesAvailable", { count: episodes.length })}
           </p>
         </div>
 
@@ -102,7 +103,7 @@ export function EpisodeList({
           <Clapperboard className="size-9 text-muted-foreground/50" />
 
           <div className="space-y-1">
-            <p className="text-sm font-medium">Aucun épisode disponible</p>
+            <p className="text-sm font-medium">{t("content:noEpisodes")}</p>
 
             <p className="text-xs text-muted-foreground">
               Essayez une autre saison.

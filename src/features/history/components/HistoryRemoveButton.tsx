@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { MediaType } from "@/core/iptv/catalog.types";
 
 import { useHistoryMutation } from "../hooks/useHistoryMutation";
+import { useTranslation } from "react-i18next";
 
 interface HistoryRemoveButtonProps {
   mediaType: MediaType;
@@ -18,16 +19,17 @@ export function HistoryRemoveButton({
   className,
 }: HistoryRemoveButtonProps) {
   const history = useHistoryMutation();
+  const { t } = useTranslation();
 
   return (
-    <AppTooltip content="Retirer de l’historique">
+    <AppTooltip content={t("extra:tooltips.removeHistory")}>
       <Button
         type="button"
         variant="secondary"
         size="icon"
         className={className}
         disabled={history.isPending}
-        aria-label="Retirer de l’historique"
+        aria-label={t("extra:tooltips.removeHistory")}
 
         onClick={(event) => {
           event.stopPropagation();

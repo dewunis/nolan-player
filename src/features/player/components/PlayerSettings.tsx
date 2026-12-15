@@ -1,4 +1,5 @@
 import { AudioLines, Captions, LoaderCircle, Settings } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 
@@ -58,6 +59,7 @@ export function PlayerSettings({
   disabled = false,
   playbackControls,
 }: PlayerSettingsProps) {
+  const { t } = useTranslation();
   const player = usePlayer();
 
   const tracks = usePlayerTracks();
@@ -116,7 +118,7 @@ export function PlayerSettings({
       open={menu.open}
       onOpenChange={menu.onOpenChange}
     >
-      <AppTooltip content="Paramètres de lecture">
+      <AppTooltip content={t("player:settings")}>
         <DropdownMenuTrigger
           disabled={!enabled}
           render={
@@ -124,7 +126,7 @@ export function PlayerSettings({
               variant="ghost"
               size="icon"
               className="size-10 shrink-0"
-              aria-label="Paramètres de lecture"
+              aria-label={t("player:settings")}
             />
           }
         >
@@ -152,7 +154,7 @@ export function PlayerSettings({
             <div className="flex items-center gap-2">
               <AudioLines className="size-4" />
 
-              <span>Audio</span>
+              <span>{t("player:audio")}</span>
             </div>
           </DropdownMenuLabel>
 
@@ -174,7 +176,7 @@ export function PlayerSettings({
             </DropdownMenuRadioGroup>
           ) : (
             <div className="px-2 py-1.5 text-xs text-muted-foreground">
-              Aucune piste audio disponible
+              {t("player:noAudio")}
             </div>
           )}
         </DropdownMenuGroup>
@@ -187,7 +189,7 @@ export function PlayerSettings({
           <DropdownMenuLabel>
             <div className="flex items-center gap-2">
               <Captions className="size-4" />
-              <span>Sous-titres</span>
+              <span>{t("player:subtitles")}</span>
             </div>
           </DropdownMenuLabel>
 
@@ -203,7 +205,7 @@ export function PlayerSettings({
                 disabled={!enabled || isBusy}
                 closeOnClick={false}
               >
-                Désactivés
+                {t("player:disabled")}
               </DropdownMenuRadioItem>
 
               {tracks.subtitleTracks.map((track) => (
@@ -219,7 +221,7 @@ export function PlayerSettings({
             </DropdownMenuRadioGroup>
           ) : (
             <div className="px-2 py-1.5 text-xs text-muted-foreground">
-              Aucun sous-titre disponible
+              {t("player:noSubtitles")}
             </div>
           )}
         </DropdownMenuGroup>

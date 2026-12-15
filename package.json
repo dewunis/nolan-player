@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s",
-    "changelog:all": "conventional-changelog -p angular -i CHANGELOG.md -s -r 0"
+    "changelog:all": "conventional-changelog -p angular -i CHANGELOG.md -s -r 0",
+    "build:msix": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/build-msix.ps1"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -25,10 +26,12 @@
     "@tauri-apps/plugin-opener": "^2.7.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "i18next": "^27.2.13",
     "lucide-react": "^1.89.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-hook-form": "^7.93.0",
+    "react-i18next": "^18.0.3",
     "react-router": "^8.5.3",
     "shadcn": "^4.24.1",
     "tailwindcss": "^4.3.5",

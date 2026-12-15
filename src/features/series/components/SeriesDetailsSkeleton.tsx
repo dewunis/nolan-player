@@ -3,12 +3,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { VodDetailsPoster } from "@/features/vod";
 
 import type { CatalogItem } from "@/core/iptv/catalog.types";
+import { useTranslation } from "react-i18next";
 
 interface SeriesDetailsSkeletonProps {
   item: CatalogItem;
 }
 
 export function SeriesDetailsSkeleton({ item }: SeriesDetailsSkeletonProps) {
+  const { t } = useTranslation();
   return (
     <div
       className="space-y-8"
@@ -20,7 +22,7 @@ export function SeriesDetailsSkeleton({ item }: SeriesDetailsSkeletonProps) {
 
         <div className="min-w-0 space-y-6 py-2">
           <span className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
-            Série TV
+            {t("extra:catalog.series")}
           </span>
 
           <h1 className="text-3xl font-bold tracking-tight">{item.name}</h1>

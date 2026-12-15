@@ -17,6 +17,7 @@ import { VirtualList } from "@/components/common/VirtualList";
 import type { CatalogItem } from "@/core/iptv/catalog.types";
 
 import { ChannelListItem } from "./ChannelListItem";
+import { useTranslation } from "react-i18next";
 
 type ChannelListProps = {
   channels: CatalogItem[];
@@ -49,6 +50,7 @@ function ChannelList({
   error,
   onRetry,
 }: ChannelListProps) {
+  const { t } = useTranslation();
   const footer = error ? (
     <div
       role="alert"
@@ -60,7 +62,7 @@ function ChannelList({
       <p className="text-sm text-destructive">{error.message}</p>
 
       <Button variant="outline" className="w-full" onClick={onRetry}>
-        Réessayer
+        {t("common:retry")}
       </Button>
     </div>
   ) : isFetchingNextPage ? (
@@ -72,7 +74,7 @@ function ChannelList({
         "
     >
       <Icon icon={LoaderCircle} className="size-4 animate-spin" />
-      Chargement...
+      {t("common:loading")}
     </div>
   ) : hasNextPage ? (
     <div className="px-3 py-3">
@@ -81,7 +83,7 @@ function ChannelList({
         className="w-full text-muted-foreground"
         onClick={loadMore}
       >
-        Charger plus
+        {t("extra:search.loadMore")}
       </Button>
     </div>
   ) : channels.length > 0 ? (
@@ -91,7 +93,7 @@ function ChannelList({
             text-xs text-muted-foreground
         "
     >
-      Toutes les chaînes ont été chargées.
+      {t("extra:search.allChannelsLoaded")}
     </p>
   ) : null;
 
@@ -103,10 +105,10 @@ function ChannelList({
         "
     >
       <div className="shrink-0 space-y-1 p-4">
-        <h2 className="text-lg font-semibold">Chaînes</h2>
+        <h2 className="text-lg font-semibold">{t("extra:search.channels")}</h2>
 
         <p className="text-sm text-muted-foreground">
-          {total.toLocaleString("fr-FR")} résultats
+          {t("extra:search.result", { count: total })}
         </p>
       </div>
 
@@ -155,9 +157,11 @@ function ChannelList({
                   <Icon className="size-7" icon={SearchX} />
                 </EmptyMedia>
 
-                <EmptyTitle>Aucune chaîne</EmptyTitle>
+                <EmptyTitle>{t("extra:search.noChannels")}</EmptyTitle>
 
-                <EmptyDescription>Modifiez vos filtres.</EmptyDescription>
+                <EmptyDescription>
+                  {t("extra:search.modifyFilters")}
+                </EmptyDescription>
               </EmptyHeader>
             </Empty>
           )}
@@ -199,7 +203,7 @@ function ChannelList({
         <Icon icon={Tv} className="size-4" />
         {channels.length.toLocaleString("fr-FR")}
         {" / "}
-        {total.toLocaleString("fr-FR")} chaînes
+        {t("extra:search.channels")}
       </div>
     </section>
   );

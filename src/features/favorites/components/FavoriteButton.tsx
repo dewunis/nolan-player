@@ -7,6 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useTranslation } from "react-i18next";
 
 export function FavoriteButton({
   mediaType,
@@ -19,7 +20,10 @@ export function FavoriteButton({
 }) {
   const favorites = useFavoriteState(mediaType);
   const favorite = favorites.isFavorite(mediaId);
-  const label = favorite ? "Retirer des favoris" : "Ajouter aux favoris";
+  const { t } = useTranslation();
+  const label = favorite
+    ? t("extra:tooltips.removeFavorite")
+    : t("extra:tooltips.addFavorite");
   return (
     <Tooltip>
       <TooltipTrigger

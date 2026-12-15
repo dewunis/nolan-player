@@ -1,21 +1,25 @@
 import { AppTooltip } from "@/components/common/AppTooltip";
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 
 interface VodToolbarProps {
   title: string;
+  loadedCount: number;
   total: number;
+  itemLabel: string;
   loading?: boolean;
   actions?: ReactNode;
 }
 
-const numberFormatter = new Intl.NumberFormat("fr-FR");
-
 export function VodToolbar({
   title,
+  loadedCount,
   total,
+  itemLabel,
   loading = false,
   actions,
 }: VodToolbarProps) {
+  const { t, i18n } = useTranslation();
   return (
     <div className="flex w-full min-w-0 items-center justify-between gap-4">
       <div className="min-w-0">
@@ -27,10 +31,8 @@ export function VodToolbar({
 
         <p className="mt-1 text-sm text-muted-foreground">
           {loading
-            ? "Chargement..."
-            : `${numberFormatter.format(total)} ${
-                total > 1 ? "résultats" : "résultat"
-              }`}
+            ? t("common:loading")
+            : `${loadedCount.toLocaleString(i18n.language === "en" ? "en-US" : "fr-FR")} / ${total.toLocaleString(i18n.language === "en" ? "en-US" : "fr-FR")} ${itemLabel}`}
         </p>
       </div>
 

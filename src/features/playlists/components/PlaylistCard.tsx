@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 import type { Playlist } from "../types/playlist";
 import { PlaylistCardActions } from "./PlaylistCardActions";
+import { useTranslation } from "react-i18next";
 
 type PlaylistCardProps = {
   playlist: Playlist;
@@ -22,6 +23,7 @@ function PlaylistCard({
   onSelect,
   onDelete,
 }: PlaylistCardProps) {
+  const { t } = useTranslation();
   return (
     <Card
       className={cn(
@@ -57,7 +59,7 @@ function PlaylistCard({
         </div>
 
         <Badge variant={isActive ? "default" : "secondary"}>
-          {isActive ? "Sélectionnée" : "Enregistrée"}
+          {isActive ? t("extra:playlist.selected") : t("extra:playlist.saved")}
         </Badge>
       </button>
     </Card>

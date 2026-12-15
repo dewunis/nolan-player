@@ -37,6 +37,8 @@ import { usePlaylistSync } from "@/features/iptv/hooks/usePlaylistSync";
 import { useActivityCounts, useHistoryMutation } from "@/features/history";
 import { playlistRepository } from "@/infra/playlists/tauri-playlist.repository";
 import type { MediaType } from "@/core/iptv/catalog.types";
+import { useTranslation } from "react-i18next";
+import i18n from "@/infra/i18n/i18n";
 
 type HistoryTarget = MediaType | null;
 
@@ -44,19 +46,24 @@ function formatSyncDate(
   value: number | null | undefined,
   timeFormat: "24h" | "12h",
 ) {
-  if (value == null || value === 0) return "Jamais";
+  if (value == null || value === 0) return i18n.t("ui:general.never");
   const date = new Date(value * 1000);
   if (!Number.isFinite(value) || value < 0 || Number.isNaN(date.getTime())) {
     return "Date indisponible";
   }
-  return new Intl.DateTimeFormat("fr-FR", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    hour12: timeFormat === "12h",
-  }).format(date);
+  return new Intl.DateTimeFormat(
+    i18n.language.startsWith("en") ? "en-US" : "fr-FR",
+    {
+      dateStyle: "medium",
+      timeStyle: "short",
+      hour12: timeFormat === "12h",
+    },
+  ).format(date);
 }
 
 function Settings() {
+  const { t } = useTranslation();
+  const language = i18n.language.startsWith("en") ? "en" : "fr";
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const playlistId = usePlaylistStore((state) => state.activePlaylistId);
@@ -128,26 +135,27 @@ function Settings() {
     <div className="h-full min-h-0 overflow-y-auto">
       <div className="mx-auto flex max-w-4xl flex-col gap-8 p-6 lg:p-10">
         <header className="flex items-start gap-4">
-          <BackButton label="Retour" />
+          <BackButton />
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Paramètres</h1>
+            <h1 className="text-3xl font-bold tracking-tight">
+              {t("settings:title")}
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Préférences essentielles.
+              {t("ui:general.essentialPreferences")}
             </p>
           </div>
         </header>
         <div className="grid gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Apparence</CardTitle>
+              <CardTitle>{t("settings:appearance")}</CardTitle>
               <CardDescription>
-                Le thème est appliqué immédiatement et conservé sur cet
-                appareil.
+                {t("ui:general.themeDescription")}
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-5 sm:grid-cols-2">
+            <CardContent className="grid gap-5 sm:grid-cols-3">
               <label className="grid gap-2 text-sm font-medium">
-                Thème
+                {t("settings:theme")}
                 <Select
                   value={theme}
                   onValueChange={(value) => {
@@ -158,13 +166,31 @@ function Settings() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="dark">Sombre</SelectItem>
-                    <SelectItem value="light">Clair</SelectItem>
+                    <SelectItem value="dark">{t("settings:dark")}</SelectItem>
+                    <SelectItem value="light">{t("settings:light")}</SelectItem>
                   </SelectContent>
                 </Select>
               </label>
               <label className="grid gap-2 text-sm font-medium">
-                Format de l'heure
+                {t("common:language")}
+                <Select
+                  value={language}
+                  onValueChange={(value) => {
+                    if (value === "fr" || value === "en")
+                      void i18n.changeLanguage(value);
+                  }}
+                >
+                  <SelectTrigger className="h-11 w-full text-base">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="fr">{t("common:french")}</SelectItem>
+                    <SelectItem value="en">{t("common:english")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </label>
+              <label className="grid gap-2 text-sm font-medium">
+                {t("settings:timeFormat")}
                 <Select
                   value={timeFormat}
                   onValueChange={(value) => {
@@ -176,8 +202,8 @@ function Settings() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="24h">24 heures</SelectItem>
-                    <SelectItem value="12h">12 heures</SelectItem>
+                    <SelectItem value="24h">{t("settings:hours24")}</SelectItem>
+                    <SelectItem value="12h">{t("settings:hours12")}</SelectItem>
                   </SelectContent>
                 </Select>
               </label>
@@ -186,9 +212,9 @@ function Settings() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Playlist</CardTitle>
+              <CardTitle>{t("settings:playlist")}</CardTitle>
               <CardDescription>
-                Playlist active et synchronisation du catalogue local.
+                {t("ui:general.playlistDescription")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -198,8 +224,9 @@ function Settings() {
                     {activePlaylist?.name ?? "Aucune playlist"}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Dernière synchronisation :{" "}
-                    {formatSyncDate(playlist?.lastSyncedAt, timeFormat)}
+                    {t("settings:lastSync", {
+                      date: formatSyncDate(playlist?.lastSyncedAt, timeFormat),
+                    })}
                   </p>
                 </div>
                 <Button
@@ -207,7 +234,7 @@ function Settings() {
                   variant="outline"
                   onClick={() => navigate("/playlists")}
                 >
-                  Changer de playlist
+                  {t("settings:changePlaylist")}
                 </Button>
               </div>
               <Button
@@ -219,7 +246,9 @@ function Settings() {
                 <RefreshCw
                   className={isSyncing ? "size-4 animate-spin" : "size-4"}
                 />
-                {isSyncing ? "Synchronisation..." : "Actualiser le catalogue"}
+                {isSyncing
+                  ? t("settings:syncing")
+                  : t("settings:refreshCatalog")}
               </Button>
               {(sync.error || sync.isSuccess) &&
                 sync.variables === playlistId && (
@@ -241,15 +270,14 @@ function Settings() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Lecture</CardTitle>
+              <CardTitle>{t("settings:playback")}</CardTitle>
               <CardDescription>
-                Le format Live TV sera utilisé lors de la prochaine demande de
-                lecture.
+                {t("ui:general.streamDescription")}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <label className="grid max-w-sm gap-2 text-sm font-medium">
-                Format des flux Live TV
+                {t("settings:streamFormat")}
                 <Select
                   value={liveStreamFormat}
                   onValueChange={(value) => {
@@ -271,10 +299,9 @@ function Settings() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Historique</CardTitle>
+              <CardTitle>{t("settings:history")}</CardTitle>
               <CardDescription>
-                Ces actions concernent uniquement la playlist active et
-                suppriment aussi les progressions associées.
+                {t("settings:historyDescription")}
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-3">
@@ -289,7 +316,14 @@ function Settings() {
                   }
                 >
                   <Trash2 className="size-4" />
-                  Effacer{" "}
+                  {t("settings:clearHistory", {
+                    type:
+                      type === "live"
+                        ? t("common:live")
+                        : type === "movie"
+                          ? t("common:movies")
+                          : t("common:series"),
+                  })}{" "}
                   {type === "live"
                     ? "les chaînes"
                     : type === "movie"
@@ -300,34 +334,34 @@ function Settings() {
             </CardContent>
             {history.error && (
               <p role="alert" className="px-6 pb-4 text-sm text-destructive">
-                Impossible d'effacer l'historique. Réessayez.
+                {t("settings:historyError")}
               </p>
             )}
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>À propos</CardTitle>
+              <CardTitle>{t("settings:about")}</CardTitle>
               <CardDescription>
-                Informations de l'installation actuelle.
+                {t("ui:general.aboutDescription")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
               <p className="flex flex-wrap justify-between gap-2">
-                <span>Application</span>
+                <span>{t("settings:application")}</span>
                 <span className="font-medium text-foreground">
                   Nolan Player
                 </span>
               </p>
               <Separator />
               <p className="flex flex-wrap justify-between gap-2">
-                <span>Version</span>
+                <span>{t("settings:version")}</span>
                 <span className="font-medium text-foreground">
                   {version ?? "Indisponible"}
                 </span>
               </p>
               <p className="flex flex-wrap justify-between gap-2">
-                <span>Moteur de lecture</span>
+                <span>{t("settings:playerEngine")}</span>
                 <span className="font-medium text-foreground">libmpv</span>
               </p>
               <Separator />
@@ -338,7 +372,7 @@ function Settings() {
                 </span>
               </p>
               <p className="flex flex-wrap justify-between gap-2">
-                <span>Contact</span>
+                <span>{t("settings:contact")}</span>
                 <span className="select-text break-all font-medium text-foreground">
                   afanwouboh@gmail.com
                 </span>
@@ -355,16 +389,18 @@ function Settings() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Effacer cet historique ?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("settings:clearHistoryTitle")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               Les lectures et progressions de cette catégorie seront supprimées
               pour la playlist active. Les favoris restent conservés.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction onClick={clearHistory}>
-              Effacer
+              {t("common:clear")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

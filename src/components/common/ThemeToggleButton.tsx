@@ -10,13 +10,15 @@ import {
 
 import { Icon } from "@/components/common/Icon";
 import { useTheme } from "@/app/providers/ThemeProvider";
+import { useTranslation } from "react-i18next";
 
 function ThemeToggleButton() {
   const { theme, toggleTheme } = useTheme();
 
   const isDark = theme === "dark";
+  const { t } = useTranslation();
 
-  const label = isDark ? "Activer le thème clair" : "Activer le thème sombre";
+  const label = isDark ? t("settings:light") : t("settings:dark");
 
   return (
     <Tooltip>

@@ -3,8 +3,10 @@ import { MoviesContent } from "@/features/movies";
 import { usePlaylistStore } from "@/features/playlists";
 
 import { Film } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export function Movies() {
+  const { t } = useTranslation();
   const playlistId = usePlaylistStore((state) => state.activePlaylistId);
 
   if (!playlistId) {
@@ -27,12 +29,10 @@ export function Movies() {
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-lg font-semibold">
-            Aucune playlist sélectionnée
-          </h2>
+          <h2 className="text-lg font-semibold">{t("home:noPlaylist")}</h2>
 
           <p className="text-sm text-muted-foreground">
-            Choisissez une playlist.
+            {t("content:choosePlaylist")}
           </p>
         </div>
       </div>

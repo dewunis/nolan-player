@@ -8,8 +8,10 @@ import { useCatalog } from "@/features/iptv/hooks/useCatalog";
 import type { CatalogItem } from "@/core/iptv/catalog.types";
 import type { CatalogSpecialCategory } from "@/core/iptv/catalog.types";
 import { useActivityCounts } from "@/features/history";
+import { useTranslation } from "react-i18next";
 
 function useLiveTV() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
 
   const search = searchParams.get("q") ?? "";
@@ -82,12 +84,12 @@ function useLiveTV() {
     specialCategories: [
       {
         type: "recent" as const,
-        label: "Vu récemment",
+        label: t("extra:search.recent"),
         count: activityCounts.data?.liveRecent,
       },
       {
         type: "favorites" as const,
-        label: "Favoris",
+        label: t("common:favorites"),
         count: activityCounts.data?.liveFavorites,
       },
     ],

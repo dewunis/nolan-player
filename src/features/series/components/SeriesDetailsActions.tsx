@@ -5,6 +5,7 @@ import { Play, Clapperboard, ExternalLink, LoaderCircle } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
 import type { SeriesEpisode } from "@/core/iptv/series.types";
 
@@ -29,6 +30,7 @@ export function SeriesDetailsActions({
 
   onPlay,
 }: SeriesDetailsActionsProps) {
+  const { t } = useTranslation();
   const [startingPlayback, setStartingPlayback] = useState(false);
 
   const [openingTrailer, setOpeningTrailer] = useState(false);
@@ -78,7 +80,7 @@ export function SeriesDetailsActions({
       setError(
         error instanceof Error
           ? error.message
-          : "Impossible d'ouvrir la bande-annonce.",
+          : t("extra:details.trailerError"),
       );
     } finally {
       trailerRef.current = false;
@@ -104,7 +106,9 @@ export function SeriesDetailsActions({
             <Play className="size-5 fill-current" />
           )}
 
-          {episode ? `Regarder ${formatEpisodeLabel(episode)}` : "Regarder"}
+          {episode
+            ? `${t("extra:details.watch")} ${formatEpisodeLabel(episode)}`
+            : t("extra:details.watch")}
         </Button>
 
         {hasTrailer && (
@@ -122,7 +126,7 @@ export function SeriesDetailsActions({
             ) : (
               <Clapperboard className="size-4" />
             )}
-            Bande-annonce
+            {t("extra:details.trailer")}
             <ExternalLink className="size-3.5 text-muted-foreground" />
           </Button>
         )}

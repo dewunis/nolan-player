@@ -26,6 +26,8 @@ import {
 import { MovieDetailsSkeleton } from "./MovieDetailsSkeleton";
 
 import { MovieDetailsActions } from "./MovieDetailsActions";
+import { useTranslation } from "react-i18next";
+import { translateErrorMessage } from "@/infra/i18n/translate-error";
 
 interface MovieDetailsProps {
   item: CatalogItem;
@@ -45,25 +47,26 @@ interface InformationItem {
 }
 
 function MovieInformation({ movie }: MovieInformationProps) {
+  const { t } = useTranslation();
   const information: InformationItem[] = [
     {
-      label: "Titre original",
+      label: t("extra:details.originalTitle"),
       value: movie.originalTitle,
     },
     {
-      label: "Réalisateur",
+      label: t("extra:details.director"),
       value: movie.director,
     },
     {
-      label: "Pays",
+      label: t("extra:details.country"),
       value: movie.country,
     },
     {
-      label: "Date de sortie",
+      label: t("extra:details.releaseDate"),
       value: movie.releaseDate,
     },
     {
-      label: "Format vidéo",
+      label: t("extra:details.videoFormat"),
       value: movie.containerExtension?.toUpperCase() ?? null,
     },
   ];
@@ -78,7 +81,9 @@ function MovieInformation({ movie }: MovieInformationProps) {
 
   return (
     <section className="space-y-5">
-      <h2 className="text-lg font-semibold">Informations complémentaires</h2>
+      <h2 className="text-lg font-semibold">
+        {t("extra:details.additionalInfo")}
+      </h2>
 
       <dl className="grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-3">
         {availableInformation.map((item) => (
@@ -98,6 +103,7 @@ function MovieInformation({ movie }: MovieInformationProps) {
 }
 
 export function MovieDetails({ item, onBack, onPlay }: MovieDetailsProps) {
+  const { t } = useTranslation();
   const detailsQuery = useMovieDetails(item.id);
 
   const movie = detailsQuery.movie;
@@ -118,7 +124,7 @@ export function MovieDetails({ item, onBack, onPlay }: MovieDetailsProps) {
     return (
       <VodDetailsLayout
         backdrop={null}
-        backLabel="Retour aux films"
+        backLabel={t("extra:details.backToMovies")}
         onBack={onBack}
       >
         <MovieDetailsSkeleton item={item} />
@@ -129,7 +135,7 @@ export function MovieDetails({ item, onBack, onPlay }: MovieDetailsProps) {
   return (
     <VodDetailsLayout
       backdrop={backdrop}
-      backLabel="Retour aux films"
+      backLabel={t("extra:details.backToMovies")}
       onBack={onBack}
     >
       <section className="grid grid-cols-[220px_minmax(0,1fr)] items-start gap-8 xl:grid-cols-[260px_minmax(0,1fr)]">
@@ -142,7 +148,7 @@ export function MovieDetails({ item, onBack, onPlay }: MovieDetailsProps) {
         <div className="flex min-w-0 flex-col gap-5 py-2">
           <div className="space-y-3">
             <span className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-              Film
+              {t("extra:catalog.movie")}
             </span>
 
             <h1 className="text-3xl leading-tight font-bold tracking-tight wrap-break-word xl:text-4xl">
@@ -205,15 +211,18 @@ export function MovieDetails({ item, onBack, onPlay }: MovieDetailsProps) {
                       )
                     }
                   >
-                    Reprendre à{" "}
-                    {formatPosition(progressQuery.progress.positionSeconds)}
+                    {t("extra:details.resume", {
+                      position: formatPosition(
+                        progressQuery.progress.positionSeconds,
+                      ),
+                    })}
                   </Button>
                   <Button
                     variant="outline"
                     size="lg"
                     onClick={() => onPlay?.(item, 0)}
                   >
-                    Regarder depuis le début
+                    {t("extra:details.watchFromStart")}
                   </Button>
                 </div>
               )}
@@ -234,12 +243,13 @@ export function MovieDetails({ item, onBack, onPlay }: MovieDetailsProps) {
 
                 <div className="min-w-0 space-y-1">
                   <p className="text-sm font-medium">
-                    Informations détaillées indisponibles
+                    {t("extra:details.metadataUnavailable")}
                   </p>
 
                   <p className="text-sm text-muted-foreground">
-                    {detailsQuery.error?.message ??
-                      "Impossible de récupérer les informations du film."}
+                    {detailsQuery.error
+                      ? translateErrorMessage(detailsQuery.error.message)
+                      : t("extra:details.movieMetadataError")}
                   </p>
                 </div>
               </div>

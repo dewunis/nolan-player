@@ -11,8 +11,10 @@ import { useHistoryMutation } from "@/features/history";
 
 import { ChannelList } from "./ChannelList";
 import { ChannelPreview } from "./ChannelPreview";
+import { useTranslation } from "react-i18next";
 
 export function LiveTVContent() {
+  const { t } = useTranslation();
   const liveTV = useLiveTV();
   const navigation = useCatalogNavigation("live", liveTV.channels);
   const handledNavigation = useRef<string | null>(null);
@@ -77,7 +79,7 @@ export function LiveTVContent() {
           isLoading={liveTV.categoriesLoading}
           error={liveTV.categoriesError}
           onRetry={liveTV.retryCategories}
-          allLabel="Toutes les chaînes"
+          allLabel={t("extra:catalog.allChannels")}
           onClearHistory={clearHistory}
           clearHistoryDisabled={history.isPending}
           onClearAllHistory={clearAllHistory}

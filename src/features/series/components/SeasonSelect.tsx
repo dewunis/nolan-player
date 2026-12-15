@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/select";
 
 import type { SeriesSeason } from "@/core/iptv/series.types";
+import { useTranslation } from "react-i18next";
 
 interface SeasonSelectProps {
   seasons: SeriesSeason[];
@@ -27,6 +28,7 @@ export function SeasonSelect({
   onChange,
   disabled = false,
 }: SeasonSelectProps) {
+  const { t } = useTranslation();
   const options = seasons.map((season) => ({
     label: season.title,
     value: String(season.number),
@@ -56,12 +58,12 @@ export function SeasonSelect({
       disabled={disabled}
     >
       <SelectTrigger
-        aria-label="Sélectionner une saison"
+        aria-label={t("extra:tooltips.selectSeason")}
         className="h-10 min-w-44 gap-2"
       >
         <Layers className="size-4 shrink-0 text-muted-foreground" />
 
-        <SelectValue placeholder="Sélectionner une saison" />
+        <SelectValue placeholder={t("extra:tooltips.selectSeason")} />
       </SelectTrigger>
 
       <SelectContent align="end">

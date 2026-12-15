@@ -22,6 +22,7 @@ import { SearchInput } from "@/components/common/SearchInput";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { CatalogItem } from "@/core/iptv/catalog.types";
+import { useTranslation } from "react-i18next";
 
 type SearchType = "all" | "live" | "movie" | "series";
 
@@ -77,20 +78,21 @@ function ChannelResult({
 }
 
 function SearchLoading({ type }: { type: SearchType }) {
+  const { t } = useTranslation();
   const sections =
     type === "all" ? (["live", "movie", "series"] as const) : [type];
 
   return (
     <div
       role="status"
-      aria-label="Chargement des résultats"
+      aria-label={t("extra:search.loading")}
       className="space-y-10"
     >
       {sections.map((section) => (
         <section key={section} className="space-y-4" aria-hidden="true">
           <h2 className="text-xl font-semibold">
             {section === "live"
-              ? "Chaînes TV"
+              ? t("extra:search.channels")
               : section === "movie"
                 ? "Films"
                 : "Séries"}
@@ -122,6 +124,7 @@ function SearchLoading({ type }: { type: SearchType }) {
 }
 
 function Search() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const playlistId = usePlaylistStore((state) => state.activePlaylistId);
   const [params, setParams] = useSearchParams();
@@ -215,11 +218,13 @@ function Search() {
       <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-10">
         <header className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-3xl font-bold tracking-tight">Rechercher</h1>
+            <h1 className="text-3xl font-bold tracking-tight">
+              {t("search:title")}
+            </h1>
             <p className="text-sm text-muted-foreground">
               {enabled
-                ? `${total.toLocaleString("fr-FR")} résultat${total === 1 ? "" : "s"}`
-                : "Recherchez dans la playlist active."}
+                ? t("extra:search.result", { count: total })
+                : t("extra:search.prompt")}
             </p>
           </div>
           <div className="relative w-full max-w-xs">
@@ -227,15 +232,15 @@ function Search() {
               ref={inputRef}
               value={query}
               onChange={(event) => updateQuery(event.target.value)}
-              placeholder="Rechercher..."
-              aria-label="Rechercher dans le catalogue"
+              placeholder={t("search:placeholder")}
+              aria-label={t("search:inCatalog")}
               className="h-11 pr-10 text-base"
             />
             {query && (
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Effacer la recherche"
+                aria-label={t("search:clear")}
                 className="absolute right-1 top-1/2 size-8 -translate-y-1/2"
                 onClick={() => {
                   updateQuery("");
@@ -249,10 +254,10 @@ function Search() {
         </header>
         <Tabs value={type} onValueChange={updateType}>
           <TabsList>
-            <TabsTrigger value="all">Tout</TabsTrigger>
-            <TabsTrigger value="live">Live TV</TabsTrigger>
-            <TabsTrigger value="movie">Films</TabsTrigger>
-            <TabsTrigger value="series">Séries</TabsTrigger>
+            <TabsTrigger value="all">{t("common:all")}</TabsTrigger>
+            <TabsTrigger value="live">{t("common:live")}</TabsTrigger>
+            <TabsTrigger value="movie">{t("common:movies")}</TabsTrigger>
+            <TabsTrigger value="series">{t("common:series")}</TabsTrigger>
           </TabsList>
         </Tabs>
         {!enabled ? (
@@ -262,8 +267,8 @@ function Search() {
                 <EmptyMedia variant="icon">
                   <SearchIcon />
                 </EmptyMedia>
-                <EmptyTitle>Rechercher un média</EmptyTitle>
-                <EmptyDescription>Saisissez un nom.</EmptyDescription>
+                <EmptyTitle>{t("search:media")}</EmptyTitle>
+                <EmptyDescription>{t("search:enterName")}</EmptyDescription>
               </EmptyHeader>
             </Empty>
           </div>
@@ -276,8 +281,8 @@ function Search() {
                 <EmptyMedia variant="icon">
                   <SearchIcon />
                 </EmptyMedia>
-                <EmptyTitle>Recherche indisponible</EmptyTitle>
-                <EmptyDescription>Réessayez dans un instant.</EmptyDescription>
+                <EmptyTitle>{t("search:unavailable")}</EmptyTitle>
+                <EmptyDescription>{t("search:tryAgain")}</EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
                 <Button
@@ -288,7 +293,7 @@ function Search() {
                     );
                   }}
                 >
-                  Réessayer
+                  {t("common:retry")}
                 </Button>
               </EmptyContent>
             </Empty>
@@ -300,15 +305,15 @@ function Search() {
                 <EmptyMedia variant="icon">
                   <SearchIcon />
                 </EmptyMedia>
-                <EmptyTitle>Aucun résultat</EmptyTitle>
-                <EmptyDescription>Essayez un autre nom.</EmptyDescription>
+                <EmptyTitle>{t("search:noResults")}</EmptyTitle>
+                <EmptyDescription>{t("search:anotherName")}</EmptyDescription>
               </EmptyHeader>
             </Empty>
           </div>
         ) : (
           <div className="space-y-10">
             {(type === "all" || type === "live") && live.total > 0 && (
-              <ResultSection title="Chaînes TV" count={live.total}>
+              <ResultSection title={t("search:tvChannels")} count={live.total}>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {live.items.map((item) => (
                     <ChannelResult
@@ -318,11 +323,11 @@ function Search() {
                     />
                   ))}
                 </div>
-                <CatalogLoadMore catalog={live} label="Live TV" />
+                <CatalogLoadMore catalog={live} label={t("common:live")} />
               </ResultSection>
             )}
             {(type === "all" || type === "movie") && movies.total > 0 && (
-              <ResultSection title="Films" count={movies.total}>
+              <ResultSection title={t("common:movies")} count={movies.total}>
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
                   {movies.items.map((item) => (
                     <VodPosterCard
@@ -333,11 +338,11 @@ function Search() {
                     />
                   ))}
                 </div>
-                <CatalogLoadMore catalog={movies} label="Films" />
+                <CatalogLoadMore catalog={movies} label={t("common:movies")} />
               </ResultSection>
             )}
             {(type === "all" || type === "series") && series.total > 0 && (
-              <ResultSection title="Séries" count={series.total}>
+              <ResultSection title={t("common:series")} count={series.total}>
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
                   {series.items.map((item) => (
                     <VodPosterCard
@@ -348,7 +353,7 @@ function Search() {
                     />
                   ))}
                 </div>
-                <CatalogLoadMore catalog={series} label="Séries" />
+                <CatalogLoadMore catalog={series} label={t("common:series")} />
               </ResultSection>
             )}
           </div>

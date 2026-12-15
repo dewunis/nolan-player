@@ -28,4 +28,14 @@ dist-ssr
 /src-tauri/vendor/libmpv/**/*.a
 /src-tauri/vendor/libmpv/**/*.jar
 
+# MSIX build artifacts
+/build-msix/
+/release/
+
+# Signing certificates
+*.pfx
+
 TODO
+
+# Development certificate
+devcert.pfx

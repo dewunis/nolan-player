@@ -2,6 +2,7 @@ import { LoaderCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { useCatalog } from "../hooks/useCatalog";
+import { useTranslation } from "react-i18next";
 
 type CatalogLoadMoreProps = {
   catalog: ReturnType<typeof useCatalog>;
@@ -9,19 +10,20 @@ type CatalogLoadMoreProps = {
 };
 
 export function CatalogLoadMore({ catalog, label }: CatalogLoadMoreProps) {
+  const { t } = useTranslation();
   if (!catalog.hasNextPage && !catalog.isFetchNextPageError) return null;
 
   return (
     <div className="flex flex-col items-center gap-2 pt-4">
       {catalog.isFetchNextPageError && (
         <p role="alert" className="text-sm text-destructive">
-          Impossible de charger la suite.
+          {t("content:catalogError")}
         </p>
       )}
       <Button
         variant="outline"
         disabled={catalog.isFetching || catalog.isSearching}
-        aria-label={`${catalog.isFetchNextPageError ? "Réessayer" : "Charger plus"} : ${label}`}
+        aria-label={`${catalog.isFetchNextPageError ? t("common:retry") : t("content:loadMore")} : ${label}`}
         onClick={() => {
           void (catalog.isFetchNextPageError
             ? catalog.retry()
@@ -32,10 +34,10 @@ export function CatalogLoadMore({ catalog, label }: CatalogLoadMoreProps) {
           <LoaderCircle className="size-4 animate-spin" />
         )}
         {catalog.isFetchingNextPage
-          ? "Chargement..."
+          ? t("common:loading")
           : catalog.isFetchNextPageError
-            ? "Réessayer"
-            : "Charger plus"}
+            ? t("common:retry")
+            : t("content:loadMore")}
       </Button>
       <p aria-live="polite" className="text-xs text-muted-foreground">
         {catalog.items.length.toLocaleString("fr-FR")} sur{" "}

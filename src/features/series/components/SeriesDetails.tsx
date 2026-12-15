@@ -34,6 +34,8 @@ import { useSeriesEpisodes } from "../hooks/useSeriesEpisodes";
 import { SeriesDetailsSkeleton } from "./SeriesDetailsSkeleton";
 
 import { SeriesDetailsActions } from "./SeriesDetailsActions";
+import { useTranslation } from "react-i18next";
+import { translateErrorMessage } from "@/infra/i18n/translate-error";
 
 import { EpisodeList } from "./EpisodeList";
 
@@ -54,29 +56,30 @@ interface SeriesDetailsProps {
 }
 
 function SeriesInformation({ series }: { series: SeriesDetailsData }) {
+  const { t } = useTranslation();
   const information = [
     {
-      label: "Titre original",
+      label: t("extra:details.originalTitle"),
       value: series.originalTitle,
     },
     {
-      label: "Réalisateur",
+      label: t("extra:details.director"),
       value: series.director,
     },
     {
-      label: "Pays",
+      label: t("extra:details.country"),
       value: series.country,
     },
     {
-      label: "Date de sortie",
+      label: t("extra:details.releaseDate"),
       value: series.releaseDate,
     },
     {
-      label: "Nombre de saisons",
+      label: t("extra:details.seasons", { count: series.seasons.length }),
       value: String(series.seasons.length),
     },
     {
-      label: "Nombre d'épisodes",
+      label: t("extra:details.episodes", { count: series.totalEpisodes }),
       value: String(series.totalEpisodes),
     },
   ].filter((item) => item.value !== null && item.value.trim() !== "");
@@ -87,7 +90,9 @@ function SeriesInformation({ series }: { series: SeriesDetailsData }) {
 
   return (
     <section className="space-y-5">
-      <h2 className="text-lg font-semibold">Informations complémentaires</h2>
+      <h2 className="text-lg font-semibold">
+        {t("extra:details.additionalInfo")}
+      </h2>
 
       <dl className="grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-3">
         {information.map((item) => (
@@ -114,6 +119,7 @@ export function SeriesDetails({
   onData,
   restoredEpisodeId = null,
 }: SeriesDetailsProps) {
+  const { t } = useTranslation();
   const detailsQuery = useSeriesDetails(item.id);
 
   const series = detailsQuery.series;
@@ -216,7 +222,7 @@ export function SeriesDetails({
     return (
       <VodDetailsLayout
         backdrop={null}
-        backLabel="Retour aux séries"
+        backLabel={t("extra:details.backToSeries")}
         onBack={onBack}
       >
         <SeriesDetailsSkeleton item={item} />
@@ -227,7 +233,7 @@ export function SeriesDetails({
   return (
     <VodDetailsLayout
       backdrop={backdrop}
-      backLabel="Retour aux séries"
+      backLabel={t("extra:details.backToSeries")}
       onBack={onBack}
     >
       {/* Series presentation */}
@@ -237,7 +243,7 @@ export function SeriesDetails({
         <div className="flex min-w-0 flex-col gap-5 py-2">
           <div className="space-y-3">
             <span className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-              Série TV
+              {t("extra:catalog.series")}
             </span>
 
             <h1 className="text-3xl leading-tight font-bold tracking-tight wrap-break-word xl:text-4xl">
@@ -268,7 +274,9 @@ export function SeriesDetails({
 
                 <span>
                   {selection.totalSeasons}{" "}
-                  {selection.totalSeasons > 1 ? "saisons" : "saison"}
+                  {t("extra:details.seasons", {
+                    count: selection.totalSeasons,
+                  })}
                 </span>
               </div>
 
@@ -324,8 +332,11 @@ export function SeriesDetails({
                       )
                     }
                   >
-                    Reprendre à{" "}
-                    {formatPosition(progressQuery.progress.positionSeconds)}
+                    {t("extra:details.resume", {
+                      position: formatPosition(
+                        progressQuery.progress.positionSeconds,
+                      ),
+                    })}
                   </Button>
                   <Button
                     variant="outline"
@@ -335,7 +346,7 @@ export function SeriesDetails({
                       void handlePlayEpisode(selection.selectedEpisode, 0)
                     }
                   >
-                    Regarder depuis le début
+                    {t("extra:details.watchFromStart")}
                   </Button>
                 </div>
               )}
@@ -357,12 +368,13 @@ export function SeriesDetails({
 
                 <div className="min-w-0 space-y-1">
                   <p className="text-sm font-medium">
-                    Informations détaillées indisponibles
+                    {t("extra:details.metadataUnavailable")}
                   </p>
 
                   <p className="text-sm text-muted-foreground">
-                    {detailsQuery.error?.message ??
-                      "Impossible de récupérer les informations de la série."}
+                    {detailsQuery.error
+                      ? translateErrorMessage(detailsQuery.error.message)
+                      : t("extra:details.seriesMetadataError")}
                   </p>
                 </div>
               </div>

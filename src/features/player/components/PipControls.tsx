@@ -6,8 +6,10 @@ import { usePlayer } from "../hooks/usePlayer";
 import { usePictureInPicture } from "../hooks/usePictureInPicture";
 import { PlayerControlButton } from "./PlayerControlButton";
 import { VolumeControl } from "./VolumeControl";
+import { useTranslation } from "react-i18next";
 
 export function PipControls() {
+  const { t } = useTranslation();
   const player = usePlayer();
   const pip = usePictureInPicture();
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export function PipControls() {
         <div className="rounded-lg bg-black/70">
           <PlayerControlButton
             icon={X}
-            label="Fermer le mini-lecteur"
+            label={t("player:closePip")}
             tooltipSide="bottom"
             disabled={closing || pip.isPending}
             onClick={() => {
@@ -68,7 +70,11 @@ export function PipControls() {
       >
         <PlayerControlButton
           icon={player.snapshot.paused || needsReload ? Play : Pause}
-          label={player.snapshot.paused || needsReload ? "Lire" : "Pause"}
+          label={
+            player.snapshot.paused || needsReload
+              ? t("player:play")
+              : t("player:pause")
+          }
           disabled={!player.connected || (!player.canControl && !needsReload)}
           onClick={() =>
             void run(() =>
@@ -85,7 +91,7 @@ export function PipControls() {
         />
         <PlayerControlButton
           icon={PictureInPicture}
-          label="Revenir au lecteur principal"
+          label={t("player:restorePip")}
           disabled={pip.isPending || closing}
           onClick={() => void pip.restore()}
         />

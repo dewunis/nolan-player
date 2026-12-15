@@ -1,6 +1,7 @@
 import { AppTooltip } from "@/components/common/AppTooltip";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import type { CastMember } from "@/core/iptv/cast.types";
+import { useTranslation } from "react-i18next";
 
 interface VodCastProps {
   actors: CastMember[];
@@ -17,6 +18,7 @@ function getInitials(name: string): string {
 }
 
 export function VodCast({ actors }: VodCastProps) {
+  const { t } = useTranslation();
   const cast = actors;
 
   if (cast.length === 0) {
@@ -25,7 +27,7 @@ export function VodCast({ actors }: VodCastProps) {
 
   return (
     <section className="min-w-0 space-y-4">
-      <h2 className="text-lg font-semibold">Distribution</h2>
+      <h2 className="text-lg font-semibold">{t("content:cast")}</h2>
 
       <div className="flex gap-5 overflow-x-auto pb-4">
         {cast.map((actor) => (

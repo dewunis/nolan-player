@@ -23,6 +23,7 @@ import { VirtualList } from "@/components/common/VirtualList";
 import { cn } from "@/lib/utils";
 
 import type { CatalogCategory } from "@/core/iptv/catalog.types";
+import { useTranslation } from "react-i18next";
 
 export type SpecialCategoryType = "recent" | "favorites";
 
@@ -97,6 +98,7 @@ function CategorySidebar({
   clearHistoryDisabled = false,
   onClearAllHistory,
 }: CategorySidebarProps) {
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [clearTarget, setClearTarget] = useState<"type" | "all" | null>(null);
 
@@ -161,13 +163,15 @@ function CategorySidebar({
       )}
     >
       <div className="shrink-0 space-y-4 p-4">
-        <h2 className="text-lg font-semibold">Catégories</h2>
+        <h2 className="text-lg font-semibold">
+          {t("content:categories", { defaultValue: "Categories" })}
+        </h2>
 
         <SearchInput
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Rechercher..."
-          aria-label="Rechercher une catégorie"
+          placeholder={t("search:placeholder")}
+          aria-label={t("search:inCatalog")}
         />
 
         <div className="flex flex-col gap-1">
@@ -217,7 +221,7 @@ function CategorySidebar({
           </p>
 
           <Button variant="outline" onClick={onRetry}>
-            Réessayer
+            {t("common:retry")}
           </Button>
         </div>
       ) : filteredCategories.length === 0 ? (
@@ -227,7 +231,7 @@ function CategorySidebar({
             text-sm text-muted-foreground
           "
         >
-          Aucune catégorie trouvée.
+          {t("content:noCategories", { defaultValue: "No categories found." })}
         </div>
       ) : (
         <VirtualList
@@ -272,7 +276,7 @@ function CategorySidebar({
           text-xs text-muted-foreground
         "
       >
-        {categories.length.toLocaleString("fr-FR")} catégories
+        {t("extra:catalog.categories", { count: categories.length })}
       </div>
       {onClearHistory && selectedSpecialCategory === "recent" && (
         <div className="mx-4 mb-3 flex flex-col gap-1">
@@ -319,7 +323,7 @@ function CategorySidebar({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={clearHistoryDisabled}
               onClick={() => {

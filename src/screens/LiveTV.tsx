@@ -15,8 +15,10 @@ import {
 import { ListVideo } from "lucide-react";
 import { Icon } from "@/components/common/Icon";
 import { useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
 
 function LiveTV() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const playlistId = usePlaylistStore((state) => state.activePlaylistId);
@@ -35,9 +37,9 @@ function LiveTV() {
               <Icon icon={ListVideo} className="size-7" />
             </EmptyMedia>
 
-            <EmptyTitle>Aucune playlist active</EmptyTitle>
+            <EmptyTitle>{t("content:noPlaylist")}</EmptyTitle>
 
-            <EmptyDescription>Choisissez une playlist.</EmptyDescription>
+            <EmptyDescription>{t("content:choosePlaylist")}</EmptyDescription>
           </EmptyHeader>
 
           <EmptyContent>

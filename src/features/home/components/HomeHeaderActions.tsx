@@ -8,6 +8,7 @@ import {
 import { RefreshCw } from "lucide-react";
 import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
 import { ExitAppButton } from "@/components/common/ExitAppButton";
+import { useTranslation } from "react-i18next";
 
 type HomeHeaderActionsProps = {
   onRefresh: () => void;
@@ -20,6 +21,7 @@ function HomeHeaderActions({
   isRefreshing = false,
   canRefresh = true,
 }: HomeHeaderActionsProps) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center gap-2">
       <Tooltip>
@@ -31,7 +33,7 @@ function HomeHeaderActions({
               className={"rounded-full"}
               onClick={onRefresh}
               disabled={!canRefresh || isRefreshing}
-              aria-label="Actualiser la playlist"
+              aria-label={t("settings:refreshCatalog")}
             >
               <Icon
                 icon={RefreshCw}
@@ -41,7 +43,7 @@ function HomeHeaderActions({
           }
         />
 
-        <TooltipContent>Actualiser la playlist</TooltipContent>
+        <TooltipContent>{t("settings:refreshCatalog")}</TooltipContent>
       </Tooltip>
 
       <ThemeToggleButton />

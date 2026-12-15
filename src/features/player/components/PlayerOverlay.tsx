@@ -11,8 +11,11 @@ import { usePictureInPicture } from "../hooks/usePictureInPicture";
 import { PlayerControls } from "./PlayerControls";
 import { PlayerOverlayContainer } from "./PlayerOverlayContainer";
 import { PipControls } from "./PipControls";
+import { useTranslation } from "react-i18next";
+import { translateErrorMessage } from "@/infra/i18n/translate-error";
 
 export function PlayerOverlay() {
+  const { t } = useTranslation();
   const { status, mediaType, reconnecting, connected, commandError } =
     usePlayerStore(
       useShallow((state) => ({
@@ -31,18 +34,18 @@ export function PlayerOverlay() {
   const failed = status === "error";
   const busy = loading || status === "buffering" || reconnecting;
   const message = failed
-    ? "Impossible de lire ce média. Le flux est peut-être indisponible."
+    ? t("extra:player.unavailable")
     : reconnecting
-      ? "Reconnexion en cours…"
+      ? t("extra:player.reconnecting")
       : status === "buffering"
-        ? "Mise en mémoire tampon…"
+        ? t("extra:player.buffering")
         : status === "ended"
-          ? "Lecture terminée."
+          ? t("extra:player.ended")
           : mediaType === "live"
-            ? "Connexion à la chaîne…"
+            ? t("extra:player.connectingChannel")
             : mediaType === "series"
-              ? "Chargement de l’épisode…"
-              : "Chargement du film…";
+              ? t("extra:player.loadingEpisode")
+              : t("extra:player.loadingMovie");
 
   function handleReload() {
     void overlayService.reload().catch((error: unknown) => {
@@ -113,7 +116,7 @@ export function PlayerOverlay() {
                 {transitionError ??
                   fullscreen.error ??
                   pip.error ??
-                  commandError}
+                  translateErrorMessage(commandError)}
               </p>
             )}
             <PlayerControls

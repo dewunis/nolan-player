@@ -5,6 +5,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { AlertCircle, Film, LoaderCircle, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
 import type { CatalogItem } from "@/core/iptv/catalog.types";
 
@@ -73,6 +74,7 @@ export function VodGrid({
 
   onRetry,
 }: VodGridProps) {
+  const { t } = useTranslation();
   const { containerRef, columns, rowHeight, isMeasured } = useVodGridLayout();
 
   const loadingMoreRef = useRef(false);
@@ -153,7 +155,7 @@ export function VodGrid({
         </div>
 
         <div className="max-w-sm space-y-2">
-          <h3 className="font-semibold">Impossible de charger le catalogue</h3>
+          <h3 className="font-semibold">{t("content:catalogError")}</h3>
 
           <p className="text-sm text-muted-foreground">{error}</p>
         </div>
@@ -166,7 +168,7 @@ export function VodGrid({
             }}
           >
             <RefreshCw className="size-4" />
-            Réessayer
+            {t("common:retry")}
           </Button>
         )}
       </div>
@@ -249,7 +251,7 @@ export function VodGrid({
             className="flex items-center justify-center gap-2 px-5 pb-5 text-sm text-muted-foreground"
           >
             <LoaderCircle className="size-4 animate-spin" />
-            Chargement...
+            {t("common:loading")}
           </div>
         )}
 
@@ -266,7 +268,7 @@ export function VodGrid({
                 }}
               >
                 <RefreshCw className="size-4" />
-                Réessayer
+                {t("common:retry")}
               </Button>
             )}
           </div>

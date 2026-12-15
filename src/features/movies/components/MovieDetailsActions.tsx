@@ -5,6 +5,7 @@ import { Play, Clapperboard, LoaderCircle, ExternalLink } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
 interface MovieDetailsActionsProps {
   trailerYoutubeId?: string | null;
@@ -25,6 +26,7 @@ export function MovieDetailsActions({
 
   isPlaying = false,
 }: MovieDetailsActionsProps) {
+  const { t } = useTranslation();
   const [openingTrailer, setOpeningTrailer] = useState(false);
 
   const [startingPlayback, setStartingPlayback] = useState(false);
@@ -64,7 +66,7 @@ export function MovieDetailsActions({
       setError(
         error instanceof Error
           ? error.message
-          : "Impossible d'ouvrir la bande-annonce.",
+          : t("extra:details.trailerError"),
       );
     } finally {
       setOpeningTrailer(false);
@@ -87,7 +89,7 @@ export function MovieDetailsActions({
           ) : (
             <Play className="size-5 fill-current" />
           )}
-          Regarder
+          {t("extra:details.watch")}
         </Button>
 
         {hasTrailer && (
@@ -105,7 +107,7 @@ export function MovieDetailsActions({
             ) : (
               <Clapperboard className="size-4" />
             )}
-            Bande-annonce
+            {t("extra:details.trailer")}
             <ExternalLink className="size-3.5 text-muted-foreground" />
           </Button>
         )}

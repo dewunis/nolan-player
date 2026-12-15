@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/common/Icon";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 type BackButtonProps = {
   label?: string;
@@ -11,7 +12,8 @@ type BackButtonProps = {
   className?: string;
 };
 
-function BackButton({ label = "Retour", to, className }: BackButtonProps) {
+function BackButton({ label, to, className }: BackButtonProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   function handleBack() {
@@ -30,7 +32,7 @@ function BackButton({ label = "Retour", to, className }: BackButtonProps) {
     >
       <Icon icon={ArrowLeft} className="size-6" />
 
-      <span className="text-lg font-medium">{label}</span>
+      <span className="text-lg font-medium">{label ?? t("common:back")}</span>
     </Button>
   );
 }

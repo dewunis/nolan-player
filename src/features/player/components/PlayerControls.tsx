@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 import { usePlayer } from "../hooks/usePlayer";
 import { usePlaybackControls } from "../hooks/usePlaybackControls";
@@ -42,6 +43,7 @@ export function PlayerControls({
   onPictureInPicture,
   onFullscreen,
 }: PlayerControlsProps) {
+  const { t } = useTranslation();
   const player = usePlayer();
 
   const playbackControls = usePlaybackControls();
@@ -115,7 +117,9 @@ export function PlayerControls({
           <PlayerControlButton
             icon={!needsReload && player.isPlaying ? Pause : Play}
             label={
-              !needsReload && player.isPlaying ? "Mettre en pause" : "Lire"
+              !needsReload && player.isPlaying
+                ? t("player:pause")
+                : t("player:play")
             }
             disabled={needsReload ? !canReload : !canControl}
             onClick={handlePlayPause}
@@ -123,7 +127,7 @@ export function PlayerControls({
 
           <PlayerControlButton
             icon={Square}
-            label="Arrêter la lecture"
+            label={t("player:stop")}
             disabled={
               !player.connected ||
               !player.snapshot.initialized ||
@@ -135,7 +139,7 @@ export function PlayerControls({
 
           <PlayerControlButton
             icon={RefreshCw}
-            label="Recharger le média"
+            label={t("player:reload")}
             disabled={!canReload}
             onClick={handleReload}
           />
@@ -182,7 +186,7 @@ export function PlayerControls({
           {onPictureInPicture && (
             <PlayerControlButton
               icon={PictureInPicture2}
-              label="Image dans l'image"
+              label={t("player:pictureInPicture")}
               disabled={!canControl}
               onClick={() => {
                 void execute(onPictureInPicture);
@@ -193,7 +197,11 @@ export function PlayerControls({
           {onFullscreen && (
             <PlayerControlButton
               icon={isFullscreen ? Minimize : Maximize}
-              label={isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+              label={
+                isFullscreen
+                  ? t("player:exitFullscreen")
+                  : t("player:fullscreen")
+              }
               disabled={!canControl}
               onClick={() => {
                 void execute(onFullscreen);

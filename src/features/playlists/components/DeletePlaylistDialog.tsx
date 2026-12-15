@@ -13,6 +13,7 @@ import { Icon } from "@/components/common/Icon";
 import { LoaderCircle } from "lucide-react";
 
 import type { Playlist } from "../types/playlist";
+import { useTranslation } from "react-i18next";
 
 type DeletePlaylistDialogProps = {
   playlist: Playlist | null;
@@ -29,6 +30,7 @@ function DeletePlaylistDialog({
   onOpenChange,
   onConfirm,
 }: DeletePlaylistDialogProps) {
+  const { t } = useTranslation();
   return (
     <AlertDialog open={playlist !== null} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -60,7 +62,7 @@ function DeletePlaylistDialog({
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting} className="h-11 px-6">
-            Annuler
+            {t("common:cancel")}
           </AlertDialogCancel>
 
           <Button
@@ -73,7 +75,7 @@ function DeletePlaylistDialog({
               <Icon icon={LoaderCircle} className="size-4 animate-spin" />
             )}
 
-            {isDeleting ? "Suppression..." : "Supprimer"}
+            {isDeleting ? t("ui:playlists.deleting") : t("ui:playlists.delete")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
