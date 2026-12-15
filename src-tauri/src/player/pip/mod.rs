@@ -8,9 +8,7 @@ use state::PipState;
 pub const PIP_LABEL: &str = "player-pip";
 
 pub const PIP_WIDTH: f64 = 400.0;
-pub const PIP_HEIGHT: f64 = 281.0;
-
-pub const CONTROLS_HEIGHT: f64 = 56.0;
+pub const PIP_HEIGHT: f64 = 225.0;
 
 pub fn initialize(app: &AppHandle) -> Result<(), String> {
     if !app.manage(PipState::new()) {
@@ -18,12 +16,12 @@ pub fn initialize(app: &AppHandle) -> Result<(), String> {
     }
 
     let window = WebviewWindowBuilder::new(app, PIP_LABEL, WebviewUrl::App("index.html".into()))
-        .title("Nolan Player — Mini-lecteur")
+        .title("Mini-lecteur")
         .inner_size(PIP_WIDTH, PIP_HEIGHT)
-        .min_inner_size(320.0, 236.0)
+        .min_inner_size(320.0, 180.0)
         .always_on_top(true)
         .resizable(true)
-        .decorations(true)
+        .decorations(false)
         .maximizable(false)
         .minimizable(false)
         .skip_taskbar(true)
@@ -41,6 +39,18 @@ pub fn initialize(app: &AppHandle) -> Result<(), String> {
             let _ = app_handle.run_on_main_thread(move || {
                 if let Err(error) = commands::resize(&target) {
                     eprintln!("[PiP] Resize failed: {error}");
+                }
+                if let Err(error) = crate::player::overlay::commands::synchronize_pip(&target) {
+                    eprintln!("[PiP] Overlay resize failed: {error}");
+                }
+            });
+        }
+
+        WindowEvent::Moved(_) => {
+            let target = app_handle.clone();
+            let _ = app_handle.run_on_main_thread(move || {
+                if let Err(error) = crate::player::overlay::commands::synchronize_pip(&target) {
+                    eprintln!("[PiP] Overlay move failed: {error}");
                 }
             });
         }

@@ -39,8 +39,8 @@ function DeletePlaylistDialog({
 
           <AlertDialogDescription>
             La playlist « {playlist?.name} » sera définitivement supprimée de
-            Nolan Player. Cette action ne résilie pas votre abonnement auprès de
-            votre fournisseur IPTV.
+            cette application. Cette action ne résilie pas votre abonnement
+            auprès de votre fournisseur IPTV.
           </AlertDialogDescription>
         </AlertDialogHeader>
 

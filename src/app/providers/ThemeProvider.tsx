@@ -30,7 +30,7 @@ function isTheme(value: unknown): value is Theme {
 function getStoredTheme(): Theme {
   const storedTheme = localStorage.getItem(STORAGE_KEY);
 
-  return isTheme(storedTheme) ? storedTheme : "dark";
+  return isTheme(storedTheme) ? storedTheme : "light";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

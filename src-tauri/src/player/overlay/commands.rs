@@ -29,7 +29,7 @@ const MENU_CLOSED_EVENT: &str = "player:overlay-menu-closed";
 
 #[tauri::command]
 pub async fn player_overlay_sync(window: WebviewWindow, enabled: bool) -> Result<(), String> {
-    if window.label() != "main" {
+    if !matches!(window.label(), "main" | "player-pip") {
         return Err("Fenêtre non autorisée.".into());
     }
 
@@ -39,7 +39,16 @@ pub async fn player_overlay_sync(window: WebviewWindow, enabled: bool) -> Result
 
     window
         .run_on_main_thread(move || {
-            let result = synchronize(&target, enabled);
+            // Only the active host drives the shared overlay. In particular,
+            // late cleanup from the main WebView must not hide PiP controls.
+            let is_pip = target.state::<PipState>().is_active();
+            let result = if (target.label() == "player-pip") != is_pip {
+                Ok(())
+            } else if let Some(main) = target.get_webview_window("main") {
+                synchronize(&main, enabled)
+            } else {
+                Err("Fenêtre principale introuvable.".into())
+            };
 
             let _ = tx.send(result);
         })
@@ -127,6 +136,17 @@ fn set_menu_open(overlay: &WebviewWindow, open: bool) -> Result<(), String> {
     Ok(())
 }
 
+// Called on the UI thread during native PiP movement and resizing.
+pub(crate) fn synchronize_pip(app: &tauri::AppHandle) -> Result<(), String> {
+    if !app.state::<PipState>().is_active() {
+        return Ok(());
+    }
+    let main = app
+        .get_webview_window("main")
+        .ok_or_else(|| "Fenêtre principale introuvable.".to_string())?;
+    synchronize(&main, true)
+}
+
 fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     let overlay = window
         .get_webview_window(OVERLAY_LABEL)
@@ -148,6 +168,10 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     unsafe {
         if GetWindowLongPtrW(overlay_hwnd, GWLP_HWNDPARENT) != main_hwnd as isize {
             SetWindowLongPtrW(overlay_hwnd, GWLP_HWNDPARENT, main_hwnd as isize);
+            // The PiP host is topmost; its controls must be in the same band.
+            overlay
+                .set_always_on_top(pip.is_active())
+                .map_err(|error| error.to_string())?;
         }
     }
 
@@ -163,7 +187,7 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     // Do not display controls over another application.
     let foreground = unsafe { GetForegroundWindow() };
 
-    if foreground != main_hwnd && foreground != overlay_hwnd {
+    if !pip.is_active() && foreground != main_hwnd && foreground != overlay_hwnd {
         hide_and_reset(window, overlay_hwnd, &visibility);
 
         return Ok(());
@@ -200,11 +224,6 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     let engine = window.state::<PlaybackEngine>();
 
     let snapshot = engine.snapshot();
-
-    if pip.is_active() && !status_uses_video_area(snapshot.status) {
-        hide_and_reset(window, overlay_hwnd, &visibility);
-        return Ok(());
-    }
 
     // Settings availability depends on playback status.
     let menu_available =
@@ -243,17 +262,18 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
         dismiss_menu(window, &visibility);
     }
 
-    let force_visible = matches!(
-        snapshot.status,
-        PlaybackStatus::Idle
-            | PlaybackStatus::Loading
-            | PlaybackStatus::Ready
-            | PlaybackStatus::Paused
-            | PlaybackStatus::Buffering
-            | PlaybackStatus::Stopped
-            | PlaybackStatus::Ended
-            | PlaybackStatus::Error
-    );
+    let force_visible = pip.is_active()
+        || matches!(
+            snapshot.status,
+            PlaybackStatus::Idle
+                | PlaybackStatus::Loading
+                | PlaybackStatus::Ready
+                | PlaybackStatus::Paused
+                | PlaybackStatus::Buffering
+                | PlaybackStatus::Stopped
+                | PlaybackStatus::Ended
+                | PlaybackStatus::Error
+        );
 
     let should_show = visibility.should_show(cursor, inside_video, inside_controls, force_visible);
 
@@ -268,7 +288,7 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     let logical_height = overlay_height(&snapshot, visibility.is_menu_open());
 
     // Loading feedback must sit above the native video, not behind its HWND.
-    let height = if status_uses_video_area(snapshot.status) {
+    let height = if pip.is_active() || status_uses_video_area(snapshot.status) {
         available_height
     } else {
         (logical_height * scale).round() as i32

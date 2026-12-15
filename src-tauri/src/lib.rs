@@ -113,6 +113,7 @@ pub fn run() {
             // Picture-in-Picture
             #[cfg(target_os = "windows")]
             player::pip::commands::player_pip_open,
+            player::pip::commands::player_pip_drag,
             #[cfg(target_os = "windows")]
             player::pip::commands::player_pip_restore,
             #[cfg(target_os = "windows")]

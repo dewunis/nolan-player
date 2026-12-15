@@ -10,6 +10,7 @@ import { useFullscreen } from "../hooks/useFullscreen";
 import { usePictureInPicture } from "../hooks/usePictureInPicture";
 import { PlayerControls } from "./PlayerControls";
 import { PlayerOverlayContainer } from "./PlayerOverlayContainer";
+import { PipControls } from "./PipControls";
 
 export function PlayerOverlay() {
   const { status, mediaType, reconnecting, connected, commandError } =
@@ -71,6 +72,7 @@ export function PlayerOverlay() {
 
   return (
     <div className="relative h-full w-full">
+      {pip.isActive && <PipControls />}
       {(busy || failed || status === "ended") && (
         <div
           className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-center ${pip.isActive ? "" : "pb-24"}`}
@@ -99,16 +101,21 @@ export function PlayerOverlay() {
       )}
       {!pip.isActive && (
         <PlayerOverlayContainer>
-          <div
-            className="h-full w-full min-w-0"
-            title={
-              transitionError ??
-              fullscreen.error ??
-              pip.error ??
-              commandError ??
-              undefined
-            }
-          >
+          <div className="h-full w-full min-w-0">
+            {(transitionError ||
+              fullscreen.error ||
+              pip.error ||
+              commandError) && (
+              <p
+                role="alert"
+                className="absolute inset-x-0 top-0 rounded-lg bg-black/80 p-2 text-xs text-white"
+              >
+                {transitionError ??
+                  fullscreen.error ??
+                  pip.error ??
+                  commandError}
+              </p>
+            )}
             <PlayerControls
               variant="overlay"
               isLive={mediaType === "live"}

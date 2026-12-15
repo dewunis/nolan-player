@@ -4,9 +4,26 @@ use tokio::sync::oneshot;
 
 use crate::player::{engine::PlaybackEngine, overlay::OVERLAY_LABEL, surface::NativeVideoSurface};
 
-use super::{CONTROLS_HEIGHT, PIP_LABEL, state::PipState};
+use super::{PIP_LABEL, state::PipState};
 
 const PIP_MODE_EVENT: &str = "player:pip-mode";
+
+#[tauri::command]
+pub async fn player_pip_drag(window: WebviewWindow) -> Result<(), String> {
+    if !matches!(window.label(), "player-pip" | "player-overlay") {
+        return Err("Fenêtre non autorisée.".into());
+    }
+    run_on_main_thread(window.app_handle().clone(), |app| {
+        if !app.state::<PipState>().is_active() {
+            return Ok(());
+        }
+        app.get_webview_window(PIP_LABEL)
+            .ok_or_else(|| "Mini-lecteur introuvable.".to_string())?
+            .start_dragging()
+            .map_err(|error| error.to_string())
+    })
+    .await
+}
 
 #[tauri::command]
 pub async fn player_pip_open(window: WebviewWindow) -> Result<(), String> {
@@ -19,7 +36,7 @@ pub async fn player_pip_open(window: WebviewWindow) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn player_pip_restore(window: WebviewWindow) -> Result<(), String> {
-    if !matches!(window.label(), "main" | "player-pip") {
+    if !matches!(window.label(), "main" | "player-pip" | "player-overlay") {
         return Err("Fenêtre non autorisée.".into());
     }
 
@@ -79,7 +96,9 @@ fn open(app: &AppHandle) -> Result<(), String> {
 
     state.set_active(true);
 
-    let result = resize(app).and_then(|_| pip.show().map_err(|error| error.to_string()));
+    let result = resize(app)
+        .and_then(|_| pip.show().map_err(|error| error.to_string()))
+        .and_then(|_| pip.set_focus().map_err(|error| error.to_string()));
 
     if let Err(error) = result {
         let rollback = surface.attach_to(
@@ -123,12 +142,8 @@ pub(super) fn resize(app: &AppHandle) -> Result<(), String> {
 
     let size = pip.inner_size().map_err(|error| error.to_string())?;
 
-    let scale = pip.scale_factor().map_err(|error| error.to_string())?;
-
-    let controls_height = (CONTROLS_HEIGHT * scale).round() as i32;
-
     let width = size.width as i32;
-    let height = size.height as i32 - controls_height;
+    let height = size.height as i32;
 
     if width <= 0 || height <= 0 {
         return Ok(());

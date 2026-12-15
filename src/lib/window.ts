@@ -5,6 +5,8 @@ import { isTauri } from "@tauri-apps/api/core";
 
 const DEFAULT_WIDTH = 1280;
 const DEFAULT_HEIGHT = 700;
+const MIN_WIDTH = 1120;
+const MIN_HEIGHT = 640;
 
 const SCREEN_MARGIN = 16;
 
@@ -57,13 +59,15 @@ export async function initializeWindow() {
 
     const size = new LogicalSize(width, height);
 
-    await appWindow.setMinSize(size);
+    await appWindow.setMinSize(
+      new LogicalSize(Math.min(MIN_WIDTH, width), Math.min(MIN_HEIGHT, height)),
+    );
     await appWindow.setSize(size);
     await appWindow.center();
 
     console.info("[Window] Minimum size:", {
-      width,
-      height,
+      width: Math.min(MIN_WIDTH, width),
+      height: Math.min(MIN_HEIGHT, height),
     });
   } catch (error) {
     console.error("[Window] Initialization failed:", error);

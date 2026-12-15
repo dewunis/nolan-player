@@ -1,3 +1,4 @@
+import { AppTooltip } from "@/components/common/AppTooltip";
 import { ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -26,30 +27,35 @@ function ChannelListItem({
 }: ChannelListItemProps) {
   return (
     <div className="relative">
-      <Button
-        variant="ghost"
-        aria-pressed={selected}
-        onClick={() => onSelect(channel)}
-        title={channel.name}
-        className={cn(
-          "h-auto min-h-16 w-full",
-          "justify-start gap-3 rounded-lg p-2",
-          "text-left",
-          selected && "bg-accent text-accent-foreground",
-        )}
-      >
-        <ChannelLogo name={channel.name} image={channel.image} />
+      <AppTooltip content={channel.name}>
+        <Button
+          variant="ghost"
+          aria-pressed={selected}
+          onClick={() => onSelect(channel)}
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="truncate text-sm font-medium">{channel.name}</p>
+          className={cn(
+            "h-auto min-h-16 w-full",
+            "justify-start gap-3 rounded-lg p-2",
+            "text-left",
+            selected && "bg-accent text-accent-foreground",
+          )}
+        >
+          <ChannelLogo name={channel.name} image={channel.image} />
 
-          <p className="text-xs text-muted-foreground">Chaîne TV</p>
-        </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="truncate text-sm font-medium">{channel.name}</p>
 
-        {selected && (
-          <Icon icon={ChevronRight} className="size-4 shrink-0 text-primary" />
-        )}
-      </Button>
+            <p className="text-xs text-muted-foreground">Chaîne TV</p>
+          </div>
+
+          {selected && (
+            <Icon
+              icon={ChevronRight}
+              className="size-4 shrink-0 text-primary"
+            />
+          )}
+        </Button>
+      </AppTooltip>
       {!showHistoryAction && (
         <FavoriteButton
           mediaType="live"

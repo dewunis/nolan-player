@@ -1,3 +1,4 @@
+import { AppTooltip } from "@/components/common/AppTooltip";
 import type { ReactNode } from "react";
 
 interface VodToolbarProps {
@@ -18,12 +19,11 @@ export function VodToolbar({
   return (
     <div className="flex w-full min-w-0 items-center justify-between gap-4">
       <div className="min-w-0">
-        <h1
-          title={title}
-          className="truncate text-lg font-semibold tracking-tight"
-        >
-          {title}
-        </h1>
+        <AppTooltip content={title}>
+          <h1 className="truncate text-lg font-semibold tracking-tight">
+            {title}
+          </h1>
+        </AppTooltip>
 
         <p className="mt-1 text-sm text-muted-foreground">
           {loading

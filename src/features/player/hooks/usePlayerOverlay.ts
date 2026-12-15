@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { overlayService } from "@/infra/player/tauri-overlay.service";
+import { usePictureInPicture } from "./usePictureInPicture";
 
 interface UsePlayerOverlayOptions {
   enabled: boolean;
@@ -13,6 +14,7 @@ export function usePlayerOverlay({
   onReload,
 }: UsePlayerOverlayOptions) {
   const [error, setError] = useState<string | null>(null);
+  const { isActive: pipActive } = usePictureInPicture();
 
   useEffect(() => {
     let disposed = false;
@@ -44,6 +46,9 @@ export function usePlayerOverlay({
   }, [onReload]);
 
   useEffect(() => {
+    // The PiP WebView owns synchronization while it is active, even when the
+    // main window is minimized or its timers are throttled.
+    if (pipActive) return;
     if (!enabled) {
       void overlayService.synchronize(false).catch(console.error);
 
@@ -96,7 +101,7 @@ export function usePlayerOverlay({
 
       void overlayService.synchronize(false).catch(console.error);
     };
-  }, [enabled]);
+  }, [enabled, pipActive]);
 
   return { error };
 }

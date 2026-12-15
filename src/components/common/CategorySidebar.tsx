@@ -1,3 +1,4 @@
+import { AppTooltip } from "@/components/common/AppTooltip";
 import { useMemo, useState } from "react";
 
 import { LayoutGrid, FolderOpen, History, Heart } from "lucide-react";
@@ -242,21 +243,23 @@ function CategorySidebar({
 
             return (
               <div className="h-full px-4 pb-1">
-                <Button
-                  variant="ghost"
-                  aria-pressed={selected}
-                  onClick={() => onSelect(category.categoryId)}
-                  title={category.name}
-                  className={cn(
-                    "h-11 w-full justify-start",
-                    "gap-3 px-3 text-left",
-                    selected && "bg-accent text-accent-foreground",
-                  )}
-                >
-                  <Icon icon={FolderOpen} className="size-4 shrink-0" />
+                <AppTooltip content={category.name}>
+                  <Button
+                    variant="ghost"
+                    aria-pressed={selected}
+                    onClick={() => onSelect(category.categoryId)}
 
-                  <span className="min-w-0 truncate">{category.name}</span>
-                </Button>
+                    className={cn(
+                      "h-11 w-full justify-start",
+                      "gap-3 px-3 text-left",
+                      selected && "bg-accent text-accent-foreground",
+                    )}
+                  >
+                    <Icon icon={FolderOpen} className="size-4 shrink-0" />
+
+                    <span className="min-w-0 truncate">{category.name}</span>
+                  </Button>
+                </AppTooltip>
               </div>
             );
           }}

@@ -1,3 +1,4 @@
+import { AppTooltip } from "@/components/common/AppTooltip";
 import { useState } from "react";
 
 import { Film, Play, Star } from "lucide-react";
@@ -133,12 +134,11 @@ export function VodPosterCard({
       </div>
 
       <div className="min-w-0 px-0.5">
-        <p
-          title={item.name}
-          className="line-clamp-2 min-h-10 text-sm leading-5 font-medium"
-        >
-          {item.name}
-        </p>
+        <AppTooltip content={item.name}>
+          <p className="line-clamp-2 min-h-10 text-sm leading-5 font-medium">
+            {item.name}
+          </p>
+        </AppTooltip>
         {item.durationSeconds &&
           item.durationSeconds > 0 &&
           item.positionSeconds !== null &&

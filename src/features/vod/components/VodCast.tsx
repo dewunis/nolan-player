@@ -1,3 +1,4 @@
+import { AppTooltip } from "@/components/common/AppTooltip";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import type { CastMember } from "@/core/iptv/cast.types";
 
@@ -47,12 +48,11 @@ export function VodCast({ actors }: VodCastProps) {
               </AvatarFallback>
             </Avatar>
 
-            <span
-              title={actor.name}
-              className="line-clamp-2 text-center text-sm font-medium"
-            >
-              {actor.name}
-            </span>
+            <AppTooltip content={actor.name}>
+              <span className="line-clamp-2 text-center text-sm font-medium">
+                {actor.name}
+              </span>
+            </AppTooltip>
           </div>
         ))}
       </div>

@@ -1,3 +1,4 @@
+import { AppTooltip } from "@/components/common/AppTooltip";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { cn } from "@/lib/utils";
@@ -45,31 +46,32 @@ function MarqueeText({
   const duration = Math.max(4, distance / Math.max(speed, 1) + 2);
 
   return (
-    <span
-      ref={containerRef}
-      className={cn(
-        "marquee-text block min-w-0 overflow-hidden whitespace-nowrap",
-        pauseOnHover && "marquee-pause-on-hover",
-        className,
-      )}
-      title={text}
-    >
+    <AppTooltip content={text}>
       <span
-        ref={textRef}
+        ref={containerRef}
         className={cn(
-          "inline-block w-max whitespace-nowrap",
-          distance > 0 && "marquee-animation",
+          "marquee-text block min-w-0 overflow-hidden whitespace-nowrap",
+          pauseOnHover && "marquee-pause-on-hover",
+          className,
         )}
-        style={
-          {
-            "--marquee-distance": `-${distance}px`,
-            "--marquee-duration": `${duration}s`,
-          } as CSSProperties
-        }
       >
-        {text}
+        <span
+          ref={textRef}
+          className={cn(
+            "inline-block w-max whitespace-nowrap",
+            distance > 0 && "marquee-animation",
+          )}
+          style={
+            {
+              "--marquee-distance": `-${distance}px`,
+              "--marquee-duration": `${duration}s`,
+            } as CSSProperties
+          }
+        >
+          {text}
+        </span>
       </span>
-    </span>
+    </AppTooltip>
   );
 }
 

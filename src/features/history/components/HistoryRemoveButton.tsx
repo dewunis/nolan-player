@@ -1,3 +1,4 @@
+import { AppTooltip } from "@/components/common/AppTooltip";
 import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -19,20 +20,22 @@ export function HistoryRemoveButton({
   const history = useHistoryMutation();
 
   return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="icon"
-      className={className}
-      disabled={history.isPending}
-      aria-label="Retirer de l’historique"
-      title="Retirer de l’historique"
-      onClick={(event) => {
-        event.stopPropagation();
-        history.remove(mediaType, mediaId);
-      }}
-    >
-      <X className="size-4" />
-    </Button>
+    <AppTooltip content="Retirer de l’historique">
+      <Button
+        type="button"
+        variant="secondary"
+        size="icon"
+        className={className}
+        disabled={history.isPending}
+        aria-label="Retirer de l’historique"
+
+        onClick={(event) => {
+          event.stopPropagation();
+          history.remove(mediaType, mediaId);
+        }}
+      >
+        <X className="size-4" />
+      </Button>
+    </AppTooltip>
   );
 }

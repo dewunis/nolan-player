@@ -2,6 +2,7 @@ import { AudioLines, Captions, LoaderCircle, Settings } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
+import { AppTooltip } from "@/components/common/AppTooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -115,24 +116,25 @@ export function PlayerSettings({
       open={menu.open}
       onOpenChange={menu.onOpenChange}
     >
-      <DropdownMenuTrigger
-        disabled={!enabled}
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-10 shrink-0"
-            aria-label="Paramètres de lecture"
-            title="Paramètres de lecture"
-          />
-        }
-      >
-        {isBusy ? (
-          <LoaderCircle className="size-5 animate-spin" />
-        ) : (
-          <Settings className="size-5" />
-        )}
-      </DropdownMenuTrigger>
+      <AppTooltip content="Paramètres de lecture">
+        <DropdownMenuTrigger
+          disabled={!enabled}
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-10 shrink-0"
+              aria-label="Paramètres de lecture"
+            />
+          }
+        >
+          {isBusy ? (
+            <LoaderCircle className="size-5 animate-spin" />
+          ) : (
+            <Settings className="size-5" />
+          )}
+        </DropdownMenuTrigger>
+      </AppTooltip>
 
       <DropdownMenuContent
         side={variant === "overlay" ? "top" : "bottom"}

@@ -15,6 +15,7 @@ interface PlayerControlButtonProps {
   label: string;
   disabled?: boolean;
   onClick: () => void;
+  tooltipSide?: "top" | "bottom";
 }
 
 export function PlayerControlButton({
@@ -22,6 +23,7 @@ export function PlayerControlButton({
   label,
   disabled = false,
   onClick,
+  tooltipSide = "top",
 }: PlayerControlButtonProps) {
   return (
     <Tooltip>
@@ -41,7 +43,7 @@ export function PlayerControlButton({
         <Icon icon={icon} className="size-5" />
       </TooltipTrigger>
 
-      <TooltipContent side="bottom">{label}</TooltipContent>
+      <TooltipContent side={tooltipSide}>{label}</TooltipContent>
     </Tooltip>
   );
 }

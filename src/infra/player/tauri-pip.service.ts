@@ -16,6 +16,10 @@ class TauriPipService {
     return this.execute<void>("player_pip_open");
   }
 
+  startDragging(): Promise<void> {
+    return this.execute<void>("player_pip_drag");
+  }
+
   restore(): Promise<void> {
     return this.execute<void>("player_pip_restore");
   }

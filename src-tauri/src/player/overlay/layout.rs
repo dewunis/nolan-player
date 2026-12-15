@@ -14,7 +14,8 @@ pub fn status_uses_video_area(status: PlaybackStatus) -> bool {
     )
 }
 
-pub const OVERLAY_HEIGHT: f64 = 58.0;
+// Keep transparent space above the 58px bar for tooltips inside the WebView.
+pub const OVERLAY_HEIGHT: f64 = 94.0;
 
 // The controls remain 96px high; the transparent area above holds the preview.
 pub const OVERLAY_VOD_HEIGHT: f64 = 132.0;
@@ -86,7 +87,7 @@ mod tests {
 
     #[test]
     fn live_overlay_height() {
-        assert_eq!(resolve_height(false, false), 58.0,);
+        assert_eq!(resolve_height(false, false), 94.0,);
     }
 
     #[test]
