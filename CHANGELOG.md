@@ -1,3 +1,9 @@
+## [0.2.1](https://github.com/dewunis/nolan-player/compare/v0.2.0...v0.2.1) (2026-12-15)
+
+### Bug Fixes
+
+* **player:** improve picture-in-picture window ([e546d0c](https://github.com/dewunis/nolan-player/commit/e546d0c8cf0ce37d5897c9b8c1710fea88ce790c))
+
 # [0.2.0](https://github.com/dewunis/nolan-player/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 ### Bug Fixes
