@@ -1,0 +1,95 @@
+{
+  "search": {
+    "prompt": "Search the active playlist.",
+    "result_one": "{{count}} result",
+    "result_other": "{{count}} results",
+    "loading": "Loading results",
+    "channels": "TV channels",
+    "recent": "Recently viewed",
+    "allChannelsLoaded": "All channels have been loaded.",
+    "noChannels": "No channels",
+    "modifyFilters": "Change your filters.",
+    "loadMore": "Load more"
+  },
+  "sort": {
+    "nameAsc": "Title (A-Z)",
+    "nameDesc": "Title (Z-A)",
+    "ratingDesc": "Highest rated",
+    "idAsc": "By number"
+  },
+  "details": {
+    "originalTitle": "Original title",
+    "director": "Director",
+    "country": "Country",
+    "releaseDate": "Release date",
+    "videoFormat": "Video format",
+    "additionalInfo": "Additional information",
+    "seasons": "season",
+    "seasons_other": "seasons",
+    "episodes": "episode",
+    "episodes_other": "episodes",
+    "backToMovies": "Back to movies",
+    "backToSeries": "Back to series",
+    "watch": "Watch",
+    "trailer": "Trailer",
+    "trailerError": "Unable to open the trailer.",
+    "resume": "Resume at {{position}}",
+    "watchFromStart": "Watch from the beginning",
+    "metadataUnavailable": "Detailed information unavailable",
+    "movieMetadataError": "Unable to retrieve movie information.",
+    "seriesMetadataError": "Unable to retrieve series information.",
+    "retry": "Try again"
+  },
+  "tooltips": {
+    "addFavorite": "Add to favorites",
+    "removeFavorite": "Remove from favorites",
+    "removeHistory": "Remove from history",
+    "selectSeason": "Select a season",
+    "back": "Back"
+  },
+  "playlist": {
+    "select": "Select",
+    "selected": "Selected",
+    "saved": "Saved"
+  },
+  "catalog": {
+    "allMovies": "All movies",
+    "allSeries": "All series",
+    "allChannels": "All channels",
+    "movie": "Movie",
+    "series": "TV series",
+    "episodesAvailable_one": "{{count}} episode available",
+    "episodesAvailable_other": "{{count}} episodes available",
+    "noChannelSelected": "No channel selected",
+    "chooseChannel": "Choose a channel.",
+    "noMovie": "No movies available",
+    "noSeries": "No series available",
+    "modifyFilters": "Change your filters.",
+    "categories_one": "{{count}} category",
+    "categories_other": "{{count}} categories"
+  },
+  "clock": {
+    "locale": "en-US"
+  },
+  "player": {
+    "unavailable": "Unable to play this media. The stream may be unavailable.",
+    "reconnecting": "Reconnecting…",
+    "buffering": "Buffering…",
+    "ended": "Playback ended.",
+    "connectingChannel": "Connecting to channel…",
+    "loadingEpisode": "Loading episode…",
+    "loadingMovie": "Loading movie…",
+    "retry": "Try again",
+    "watchAgain": "Watch again",
+    "connectionError": "Unable to connect the player.",
+    "genericError": "A player error occurred."
+  },
+  "validation": {
+    "nameRequired": "The playlist name is required.",
+    "nameMax": "The name must be 100 characters or fewer.",
+    "serverRequired": "The server URL is required.",
+    "serverInvalid": "Enter a valid HTTP or HTTPS URL.",
+    "usernameRequired": "The username is required.",
+    "passwordRequired": "The password is required."
+  }
+}

@@ -5,26 +5,28 @@ import { Tv, Film, Clapperboard } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { Icon } from "@/components/common/Icon";
+import { useTranslation } from "react-i18next";
 
 const navigationItems = [
   {
-    label: "Live TV",
+    key: "live",
     path: "/live",
     icon: Tv,
   },
   {
-    label: "Films",
+    key: "movies",
     path: "/movies",
     icon: Film,
   },
   {
-    label: "Séries",
+    key: "series",
     path: "/series",
     icon: Clapperboard,
   },
 ];
 
 function MainNavigation() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -60,7 +62,7 @@ function MainNavigation() {
           >
             <Icon icon={item.icon} className="size-4" />
 
-            {item.label}
+            {t(`common:${item.key}`)}
           </TabsTrigger>
         ))}
       </TabsList>

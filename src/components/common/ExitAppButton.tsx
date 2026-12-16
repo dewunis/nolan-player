@@ -11,12 +11,15 @@ import {
 import { Icon } from "@/components/common/Icon";
 
 import { applicationService } from "@/infra/system/application.service";
+import { useTranslation } from "react-i18next";
 
 type ExitAppButtonProps = {
   disabled?: boolean;
 };
 
 function ExitAppButton({ disabled = false }: ExitAppButtonProps) {
+  const { t } = useTranslation();
+  const label = t("common:close");
   async function handleExit() {
     try {
       await applicationService.exit();
@@ -33,7 +36,7 @@ function ExitAppButton({ disabled = false }: ExitAppButtonProps) {
             variant="outline"
             onClick={handleExit}
             disabled={disabled}
-            aria-label="Quitter l'application"
+            aria-label={label}
             className={"rounded-full"}
             size="icon-lg"
           >
@@ -42,7 +45,7 @@ function ExitAppButton({ disabled = false }: ExitAppButtonProps) {
         }
       />
 
-      <TooltipContent>Quitter l'application</TooltipContent>
+      <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );
 }

@@ -14,8 +14,10 @@ import { useSyncProgress } from "@/features/iptv/hooks/useSyncProgress";
 
 import { formatExpiration } from "@/lib/format-date";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
 function Home() {
+  const { t } = useTranslation();
   const [version, setVersion] = useState<string>("—");
 
   useEffect(() => {
@@ -85,7 +87,7 @@ function Home() {
                 onClick={refresh}
                 disabled={isRefreshing || !activePlaylist}
               >
-                Réessayer
+                {t("common:retry")}
               </Button>
             </div>
           )}
@@ -94,10 +96,10 @@ function Home() {
         </div>
 
         <HomeFooter
-          playlistName={activePlaylist?.name ?? "Aucune playlist"}
+          playlistName={activePlaylist?.name ?? t("home:noPlaylist")}
           expiresAt={
             isLoading
-              ? "Chargement..."
+              ? t("common:loading")
               : formatExpiration(data?.account.expiresAt)
           }
           version={version}

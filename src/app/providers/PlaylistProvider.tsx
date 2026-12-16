@@ -6,12 +6,14 @@ import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 
 import { usePlaylistStore } from "@/features/playlists";
+import { useTranslation } from "react-i18next";
 
 type PlaylistProviderProps = {
   children: ReactNode;
 };
 
 function PlaylistProvider({ children }: PlaylistProviderProps) {
+  const { t } = useTranslation();
   const initialize = usePlaylistStore((state) => state.initialize);
 
   const isInitialized = usePlaylistStore((state) => state.isInitialized);
@@ -52,9 +54,7 @@ function PlaylistProvider({ children }: PlaylistProviderProps) {
           className="size-8 animate-spin text-primary"
         />
 
-        <p className="text-sm text-muted-foreground">
-          Chargement des listes de lecture...
-        </p>
+        <p className="text-sm text-muted-foreground">{t("common:loading")}</p>
       </div>
     );
   }

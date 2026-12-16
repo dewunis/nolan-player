@@ -1,4 +1,5 @@
 import { RotateCcw, RotateCw } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { DEFAULT_SEEK_STEP } from "../constants/playback";
 
@@ -15,6 +16,7 @@ export function SeekControls({
   controls,
   disabled = false,
 }: SeekControlsProps) {
+  const { t } = useTranslation();
   if (!controls.canSeek) {
     return null;
   }
@@ -25,7 +27,7 @@ export function SeekControls({
     <div className="flex shrink-0 items-center gap-1">
       <PlayerControlButton
         icon={RotateCcw}
-        label={`Reculer de ${DEFAULT_SEEK_STEP} secondes`}
+        label={t("player:seekBack", { seconds: DEFAULT_SEEK_STEP })}
         disabled={isDisabled}
         onClick={() => {
           void controls.seekBackward();
@@ -34,7 +36,7 @@ export function SeekControls({
 
       <PlayerControlButton
         icon={RotateCw}
-        label={`Avancer de ${DEFAULT_SEEK_STEP} secondes`}
+        label={t("player:seekForward", { seconds: DEFAULT_SEEK_STEP })}
         disabled={isDisabled}
         onClick={() => {
           void controls.seekForward();

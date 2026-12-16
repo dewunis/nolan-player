@@ -23,6 +23,8 @@ import {
 } from "../schemas/playlist.schema";
 
 import { usePlaylistStore } from "../stores/usePlaylistStore";
+import { useTranslation } from "react-i18next";
+import { translateErrorMessage } from "@/infra/i18n/translate-error";
 
 type AddPlaylistDialogProps = {
   open: boolean;
@@ -37,6 +39,7 @@ const DEFAULT_VALUES: PlaylistFormValues = {
 };
 
 function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
+  const { t } = useTranslation();
   const addPlaylist = usePlaylistStore((state) => state.addPlaylist);
 
   const form = useForm<PlaylistFormValues>({
@@ -71,8 +74,8 @@ function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
 
         message:
           error instanceof Error
-            ? error.message
-            : "Impossible d'enregistrer la playlist.",
+            ? translateErrorMessage(error.message)
+            : t("common:error"),
       });
     }
   }
@@ -82,11 +85,11 @@ function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
       <DialogContent className="gap-8 p-8 sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="text-2xl font-semibold">
-            Ajouter une liste de lecture
+            {t("ui:playlists.add")}
           </DialogTitle>
 
           <DialogDescription>
-            Renseignez les informations fournies par votre fournisseur IPTV.
+            {t("ui:playlistForm.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -103,20 +106,29 @@ function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="playlist-name">
-                    Nom de la liste de lecture
+                    {t("ui:playlistForm.name")}
                   </FieldLabel>
 
                   <Input
                     {...field}
                     id="playlist-name"
-                    placeholder="Ma playlist IPTV"
+                    placeholder={t("ui:playlistForm.namePlaceholder")}
                     aria-invalid={fieldState.invalid}
                     disabled={isSubmitting}
                     className="h-12 text-base"
                   />
 
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      errors={[
+                        fieldState.error && {
+                          ...fieldState.error,
+                          message: translateErrorMessage(
+                            fieldState.error.message,
+                          ),
+                        },
+                      ]}
+                    />
                   )}
                 </Field>
               )}
@@ -128,7 +140,9 @@ function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="playlist-server">URL + Port</FieldLabel>
+                  <FieldLabel htmlFor="playlist-server">
+                    {t("ui:playlistForm.server")}
+                  </FieldLabel>
 
                   <Input
                     {...field}
@@ -141,7 +155,16 @@ function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
                   />
 
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      errors={[
+                        fieldState.error && {
+                          ...fieldState.error,
+                          message: translateErrorMessage(
+                            fieldState.error.message,
+                          ),
+                        },
+                      ]}
+                    />
                   )}
                 </Field>
               )}
@@ -154,13 +177,13 @@ function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="playlist-username">
-                    Nom d'utilisateur
+                    {t("ui:playlistForm.username")}
                   </FieldLabel>
 
                   <Input
                     {...field}
                     id="playlist-username"
-                    placeholder="Nom d'utilisateur"
+                    placeholder={t("ui:playlistForm.username")}
                     autoComplete="username"
                     aria-invalid={fieldState.invalid}
                     disabled={isSubmitting}
@@ -168,7 +191,16 @@ function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
                   />
 
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      errors={[
+                        fieldState.error && {
+                          ...fieldState.error,
+                          message: translateErrorMessage(
+                            fieldState.error.message,
+                          ),
+                        },
+                      ]}
+                    />
                   )}
                 </Field>
               )}
@@ -181,13 +213,13 @@ function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="playlist-password">
-                    Mot de passe
+                    {t("ui:playlistForm.password")}
                   </FieldLabel>
 
                   <PasswordInput
                     {...field}
                     id="playlist-password"
-                    placeholder="Mot de passe"
+                    placeholder={t("ui:playlistForm.password")}
                     autoComplete="current-password"
                     aria-invalid={fieldState.invalid}
                     disabled={isSubmitting}
@@ -195,7 +227,16 @@ function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
                   />
 
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      errors={[
+                        fieldState.error && {
+                          ...fieldState.error,
+                          message: translateErrorMessage(
+                            fieldState.error.message,
+                          ),
+                        },
+                      ]}
+                    />
                   )}
                 </Field>
               )}
@@ -224,7 +265,7 @@ function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
               onClick={() => handleOpenChange(false)}
               className="h-11 px-6"
             >
-              Annuler
+              {t("ui:playlistForm.cancel")}
             </Button>
 
             <Button type="submit" disabled={isSubmitting} className="h-11 px-6">
@@ -232,7 +273,9 @@ function AddPlaylistDialog({ open, onOpenChange }: AddPlaylistDialogProps) {
                 <Icon icon={LoaderCircle} className="size-4 animate-spin" />
               )}
 
-              {isSubmitting ? "Vérification..." : "Ajouter la playlist"}
+              {isSubmitting
+                ? t("ui:playlistForm.checking")
+                : t("ui:playlistForm.add")}
             </Button>
           </DialogFooter>
         </form>

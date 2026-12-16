@@ -2,6 +2,7 @@ import { EllipsisVertical, Check, Trash2 } from "lucide-react";
 
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
 import {
   DropdownMenu,
@@ -21,6 +22,7 @@ function PlaylistCardActions({
   onSelect,
   onDelete,
 }: PlaylistCardActionsProps) {
+  const { t } = useTranslation();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -28,7 +30,7 @@ function PlaylistCardActions({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Actions de la playlist"
+            aria-label={t("ui:playlists.manage")}
           />
         }
       >
@@ -38,12 +40,12 @@ function PlaylistCardActions({
       <DropdownMenuContent align="end">
         <DropdownMenuItem disabled={isActive} onClick={onSelect}>
           <Icon icon={Check} className="size-4" />
-          Sélectionner
+          {t("extra:playlist.select")}
         </DropdownMenuItem>
 
         <DropdownMenuItem variant="destructive" onClick={onDelete}>
           <Icon icon={Trash2} className="size-4" />
-          Supprimer
+          {t("ui:playlists.delete")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

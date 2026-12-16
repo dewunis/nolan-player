@@ -1,0 +1,51 @@
+{
+  "favorites": {
+    "title": "Favoris",
+    "mediaCount_one": "{{count}} média",
+    "mediaCount_other": "{{count}} médias",
+    "searchPlaceholder": "Rechercher...",
+    "searchLabel": "Rechercher dans les favoris",
+    "channels": "Chaînes TV",
+    "seeAll": "Voir tout",
+    "noFavorites": "Aucun favori",
+    "noResults": "Aucun résultat",
+    "addFavorites": "Ajoutez vos médias préférés.",
+    "tryAnother": "Essayez un autre nom."
+  },
+  "playlists": {
+    "title": "Listes de lecture",
+    "add": "Ajouter une liste de lecture",
+    "deleteTitle": "Supprimer cette liste de lecture ?",
+    "deleteDescription": "La playlist « {{name}} » sera définitivement supprimée de cette application. Cette action ne résilie pas votre abonnement auprès de votre fournisseur IPTV.",
+    "delete": "Supprimer",
+    "deleting": "Suppression...",
+    "deleteError": "Impossible de supprimer la liste de lecture. Veuillez réessayer.",
+    "active": "Playlist active",
+    "manage": "Gérer mes playlists"
+  },
+  "playlistForm": {
+    "description": "Renseignez les informations fournies par votre fournisseur IPTV.",
+    "name": "Nom de la liste de lecture",
+    "namePlaceholder": "Ma playlist IPTV",
+    "server": "URL + Port",
+    "username": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "cancel": "Annuler",
+    "add": "Ajouter la playlist",
+    "checking": "Vérification...",
+    "saveError": "Impossible d'enregistrer la playlist."
+  },
+  "general": {
+    "never": "Jamais",
+    "unavailableDate": "Date indisponible",
+    "essentialPreferences": "Préférences essentielles.",
+    "themeDescription": "Le thème est appliqué immédiatement et conservé sur cet appareil.",
+    "playlistDescription": "Playlist active et synchronisation du catalogue local.",
+    "streamDescription": "Le format Live TV sera utilisé lors de la prochaine demande de lecture.",
+    "aboutDescription": "Informations de l'installation actuelle.",
+    "clearHistoryDescription": "Les lectures et progressions de cette catégorie seront supprimées pour la playlist active. Les favoris restent conservés.",
+    "application": "Application",
+    "engine": "Moteur de lecture",
+    "developer": "Développé par"
+  }
+}

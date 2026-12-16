@@ -5,6 +5,7 @@ import { Volume1, Volume2, VolumeX } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 
 import { PlayerControlButton } from "./PlayerControlButton";
+import { useTranslation } from "react-i18next";
 
 interface VolumeControlProps {
   volume: number;
@@ -21,6 +22,7 @@ export function VolumeControl({
   onVolumeChange,
   onMuteChange,
 }: VolumeControlProps) {
+  const { t } = useTranslation();
   const [localVolume, setLocalVolume] = useState(volume);
   const [isEditing, setIsEditing] = useState(false);
 
@@ -84,7 +86,7 @@ export function VolumeControl({
         max={100}
         step={1}
         disabled={disabled}
-        aria-label="Volume"
+        aria-label={t("player:volume")}
         onValueChange={handleValueChange}
         onValueCommitted={(value) => {
           void handleValueCommitted(value);

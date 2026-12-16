@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { usePreferencesStore } from "@/features/settings";
+import { useTranslation } from "react-i18next";
 
 function Clock() {
   const [now, setNow] = useState(() => new Date());
   const timeFormat = usePreferencesStore((state) => state.timeFormat);
+  const { t } = useTranslation();
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -19,7 +21,7 @@ function Clock() {
     hour12: timeFormat === "12h",
   }).format(now);
 
-  const date = new Intl.DateTimeFormat("fr-FR", {
+  const date = new Intl.DateTimeFormat(t("extra:clock.locale"), {
     weekday: "long",
     day: "numeric",
     month: "short",

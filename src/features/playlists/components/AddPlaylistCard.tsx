@@ -1,11 +1,13 @@
 import { Plus } from "lucide-react";
 import { Icon } from "@/components/common/Icon";
+import { useTranslation } from "react-i18next";
 
 type AddPlaylistCardProps = {
   onClick: () => void;
 };
 
 function AddPlaylistCard({ onClick }: AddPlaylistCardProps) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
@@ -34,7 +36,7 @@ function AddPlaylistCard({ onClick }: AddPlaylistCardProps) {
         <Icon icon={Plus} className="size-7" />
       </div>
 
-      <span className="font-medium">Ajouter une liste de lecture</span>
+      <span className="font-medium">{t("ui:playlists.add")}</span>
     </button>
   );
 }

@@ -1,0 +1,95 @@
+{
+  "search": {
+    "prompt": "Recherchez dans la playlist active.",
+    "result_one": "{{count}} résultat",
+    "result_other": "{{count}} résultats",
+    "loading": "Chargement des résultats",
+    "channels": "Chaînes TV",
+    "recent": "Vu récemment",
+    "allChannelsLoaded": "Toutes les chaînes ont été chargées.",
+    "noChannels": "Aucune chaîne",
+    "modifyFilters": "Modifiez vos filtres.",
+    "loadMore": "Charger plus"
+  },
+  "sort": {
+    "nameAsc": "Titre (A-Z)",
+    "nameDesc": "Titre (Z-A)",
+    "ratingDesc": "Mieux notés",
+    "idAsc": "Par numéro"
+  },
+  "details": {
+    "originalTitle": "Titre original",
+    "director": "Réalisateur",
+    "country": "Pays",
+    "releaseDate": "Date de sortie",
+    "videoFormat": "Format vidéo",
+    "additionalInfo": "Informations complémentaires",
+    "seasons": "saison",
+    "seasons_other": "saisons",
+    "episodes": "épisode",
+    "episodes_other": "épisodes",
+    "backToMovies": "Retour aux films",
+    "backToSeries": "Retour aux séries",
+    "watch": "Regarder",
+    "trailer": "Bande-annonce",
+    "trailerError": "Impossible d’ouvrir la bande-annonce.",
+    "resume": "Reprendre à {{position}}",
+    "watchFromStart": "Regarder depuis le début",
+    "metadataUnavailable": "Informations détaillées indisponibles",
+    "movieMetadataError": "Impossible de récupérer les informations du film.",
+    "seriesMetadataError": "Impossible de récupérer les informations de la série.",
+    "retry": "Réessayer"
+  },
+  "tooltips": {
+    "addFavorite": "Ajouter aux favoris",
+    "removeFavorite": "Retirer des favoris",
+    "removeHistory": "Retirer de l’historique",
+    "selectSeason": "Sélectionner une saison",
+    "back": "Retour"
+  },
+  "playlist": {
+    "select": "Sélectionner",
+    "selected": "Sélectionnée",
+    "saved": "Enregistrée"
+  },
+  "catalog": {
+    "allMovies": "Tous les films",
+    "allSeries": "Toutes les séries",
+    "allChannels": "Toutes les chaînes",
+    "movie": "Film",
+    "series": "Série TV",
+    "episodesAvailable_one": "{{count}} épisode disponible",
+    "episodesAvailable_other": "{{count}} épisodes disponibles",
+    "noChannelSelected": "Aucune chaîne sélectionnée",
+    "chooseChannel": "Choisissez une chaîne.",
+    "noMovie": "Aucun film disponible",
+    "noSeries": "Aucune série disponible",
+    "modifyFilters": "Modifiez vos filtres.",
+    "categories_one": "{{count}} catégorie",
+    "categories_other": "{{count}} catégories"
+  },
+  "clock": {
+    "locale": "fr-FR"
+  },
+  "player": {
+    "unavailable": "Impossible de lire ce média. Le flux est peut-être indisponible.",
+    "reconnecting": "Reconnexion en cours…",
+    "buffering": "Mise en mémoire tampon…",
+    "ended": "Lecture terminée.",
+    "connectingChannel": "Connexion à la chaîne…",
+    "loadingEpisode": "Chargement de l’épisode…",
+    "loadingMovie": "Chargement du film…",
+    "retry": "Réessayer",
+    "watchAgain": "Revoir",
+    "connectionError": "Impossible de connecter le lecteur.",
+    "genericError": "Une erreur du lecteur est survenue."
+  },
+  "validation": {
+    "nameRequired": "Le nom de la playlist est obligatoire.",
+    "nameMax": "Le nom ne doit pas dépasser 100 caractères.",
+    "serverRequired": "L’URL du serveur est obligatoire.",
+    "serverInvalid": "Veuillez saisir une URL HTTP ou HTTPS valide.",
+    "usernameRequired": "Le nom d’utilisateur est obligatoire.",
+    "passwordRequired": "Le mot de passe est obligatoire."
+  }
+}

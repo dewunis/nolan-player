@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from "react";
 import { playerRepository } from "@/infra/player/tauri-player.repository";
 
 import { usePlayerStore } from "@/features/player/stores/usePlayerStore";
+import { translateBackendError } from "@/infra/i18n/translate-error";
 
 interface PlayerProviderProps {
   children: ReactNode;
@@ -49,11 +50,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
 
         store.setConnected(false);
 
-        store.setCommandError(
-          error instanceof Error
-            ? error.message
-            : "Impossible de connecter le lecteur.",
-        );
+        store.setCommandError(translateBackendError(error));
       }
     }
 

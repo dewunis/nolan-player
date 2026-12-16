@@ -4,6 +4,7 @@ import { HomeQuickActions } from "./HomeQuickActions";
 import { HOME_MEDIA_ITEMS } from "../constants/home-navigation";
 
 import type { IptvStatistics } from "@/core/iptv/types";
+import { useTranslation } from "react-i18next";
 
 type HomeContentProps = {
   statistics?: IptvStatistics;
@@ -11,6 +12,7 @@ type HomeContentProps = {
 };
 
 function HomeContent({ statistics, isLoading }: HomeContentProps) {
+  const { t } = useTranslation();
   return (
     <section
       className="
@@ -25,14 +27,12 @@ function HomeContent({ statistics, isLoading }: HomeContentProps) {
         const description =
           count === undefined
             ? "—"
-            : `${count.toLocaleString("fr-FR")} ${
-                count === 1 ? item.singular : item.plural
-              }`;
+            : `${count.toLocaleString()} ${t(`home:${item.id === "live-tv" ? "channel" : item.id === "movies" ? "movie" : "serie"}`, { count })}`;
 
         return (
           <HomeMediaCard
             key={item.id}
-            title={item.title}
+            title={t(`common:${item.id === "live-tv" ? "live" : item.id}`)}
             description={description}
             image={item.image}
             to={item.to}

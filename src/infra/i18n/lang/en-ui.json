@@ -1,0 +1,51 @@
+{
+  "favorites": {
+    "title": "Favorites",
+    "mediaCount_one": "{{count}} item",
+    "mediaCount_other": "{{count}} items",
+    "searchPlaceholder": "Search...",
+    "searchLabel": "Search favorites",
+    "channels": "TV channels",
+    "seeAll": "View all",
+    "noFavorites": "No favorites",
+    "noResults": "No results",
+    "addFavorites": "Add your favorite media.",
+    "tryAnother": "Try another name."
+  },
+  "playlists": {
+    "title": "Playlists",
+    "add": "Add a playlist",
+    "deleteTitle": "Delete this playlist?",
+    "deleteDescription": "The playlist “{{name}}” will be permanently deleted from this application. This does not cancel your subscription with your IPTV provider.",
+    "delete": "Delete",
+    "deleting": "Deleting...",
+    "deleteError": "Could not delete the playlist. Please try again.",
+    "active": "Active playlist",
+    "manage": "Manage playlists"
+  },
+  "playlistForm": {
+    "description": "Enter the information provided by your IPTV provider.",
+    "name": "Playlist name",
+    "namePlaceholder": "My IPTV playlist",
+    "server": "URL + Port",
+    "username": "Username",
+    "password": "Password",
+    "cancel": "Cancel",
+    "add": "Add playlist",
+    "checking": "Verifying...",
+    "saveError": "Could not save the playlist."
+  },
+  "general": {
+    "never": "Never",
+    "unavailableDate": "Date unavailable",
+    "essentialPreferences": "Essential preferences.",
+    "themeDescription": "The theme is applied immediately and kept on this device.",
+    "playlistDescription": "Active playlist and local catalog synchronization.",
+    "streamDescription": "The Live TV format will be used on the next playback request.",
+    "aboutDescription": "Information about the current installation.",
+    "clearHistoryDescription": "Playback records and progress for this category will be deleted from the active playlist. Favorites are kept.",
+    "application": "Application",
+    "engine": "Playback engine",
+    "developer": "Developed by"
+  }
+}

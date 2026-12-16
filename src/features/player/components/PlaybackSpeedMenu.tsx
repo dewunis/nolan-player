@@ -1,4 +1,5 @@
 import { Gauge } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import {
   DropdownMenuGroup,
@@ -21,6 +22,7 @@ export function PlaybackSpeedMenu({
   controls,
   disabled = false,
 }: PlaybackSpeedMenuProps) {
+  const { t } = useTranslation();
   if (!controls.canSetSpeed) {
     return null;
   }
@@ -48,7 +50,7 @@ export function PlaybackSpeedMenu({
           <div className="flex items-center gap-2">
             <Gauge className="size-4" />
 
-            <span>Vitesse de lecture</span>
+            <span>{t("player:speed")}</span>
           </div>
         </DropdownMenuLabel>
 
@@ -64,7 +66,7 @@ export function PlaybackSpeedMenu({
               closeOnClick={false}
             >
               {speed === DEFAULT_PLAYBACK_SPEED
-                ? `${speed}x (Normale)`
+                ? `${speed}x (${t("player:normal")})`
                 : `${speed}x`}
             </DropdownMenuRadioItem>
           ))}

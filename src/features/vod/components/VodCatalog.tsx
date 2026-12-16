@@ -9,6 +9,7 @@ import { VodToolbar } from "./VodToolbar";
 import { VodGrid } from "./VodGrid";
 import { VodSortSelect } from "./VodSortSelect";
 import { useHistoryMutation } from "@/features/history";
+import { useTranslation } from "react-i18next";
 
 interface VodCatalogProps {
   catalog: ReturnType<typeof useVodCatalog>;
@@ -19,6 +20,7 @@ interface VodCatalogProps {
 const numberFormatter = new Intl.NumberFormat("fr-FR");
 
 export function VodCatalog({ catalog, onSelectItem }: VodCatalogProps) {
+  const { t } = useTranslation();
   const history = useHistoryMutation();
 
   function clearHistory() {
@@ -49,8 +51,12 @@ export function VodCatalog({ catalog, onSelectItem }: VodCatalogProps) {
 
   const total = catalog.total;
 
-  const itemLabel =
-    total > 1 ? catalog.config.pluralLabel : catalog.config.singularLabel;
+  const itemLabel = t(
+    catalog.mediaType === "movie" ? "home:movie" : "home:serie",
+    {
+      count: total,
+    },
+  );
 
   return (
     <VodLayout
@@ -81,7 +87,9 @@ export function VodCatalog({ catalog, onSelectItem }: VodCatalogProps) {
       toolbar={
         <VodToolbar
           title={catalog.title}
+          loadedCount={loadedCount}
           total={catalog.total}
+          itemLabel={itemLabel}
           loading={loading}
           actions={
             <VodSortSelect value={catalog.sort} onChange={catalog.changeSort} />

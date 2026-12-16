@@ -7,8 +7,10 @@ import { AddPlaylistDialog } from "./AddPlaylistDialog";
 import { DeletePlaylistDialog } from "./DeletePlaylistDialog";
 
 import { usePlaylistStore } from "../stores/usePlaylistStore";
+import { useTranslation } from "react-i18next";
 
 function PlaylistsContent() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const playlists = usePlaylistStore((state) => state.playlists);
 
@@ -55,9 +57,7 @@ function PlaylistsContent() {
 
       setDeletingId(null);
     } catch {
-      setDeleteError(
-        "Impossible de supprimer la liste de lecture. Veuillez réessayer.",
-      );
+      setDeleteError(t("ui:playlists.deleteError"));
     } finally {
       setIsDeleting(false);
     }
