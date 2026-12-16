@@ -13,7 +13,9 @@
     "tauri": "tauri",
     "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s",
     "changelog:all": "conventional-changelog -p angular -i CHANGELOG.md -s -r 0",
-    "build:msix": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/build-msix.ps1"
+    "build:msix": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/build-msix.ps1",
+    "install:msix": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/install-msix.ps1",
+    "test:msix": "bun run build:msix && bun run install:msix"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
