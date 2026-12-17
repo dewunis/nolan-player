@@ -262,20 +262,24 @@ fn synchronize(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
         dismiss_menu(window, &visibility);
     }
 
-    let force_visible = pip.is_active()
-        || matches!(
-            snapshot.status,
-            PlaybackStatus::Idle
-                | PlaybackStatus::Loading
-                | PlaybackStatus::Ready
-                | PlaybackStatus::Paused
-                | PlaybackStatus::Buffering
-                | PlaybackStatus::Stopped
-                | PlaybackStatus::Ended
-                | PlaybackStatus::Error
-        );
+    let force_visible = matches!(
+        snapshot.status,
+        PlaybackStatus::Idle
+            | PlaybackStatus::Loading
+            | PlaybackStatus::Ready
+            | PlaybackStatus::Paused
+            | PlaybackStatus::Buffering
+            | PlaybackStatus::Stopped
+            | PlaybackStatus::Ended
+            | PlaybackStatus::Error
+    );
 
-    let should_show = visibility.should_show(cursor, inside_video, inside_controls, force_visible);
+    // PiP controls follow hover, including while playback is paused or loading.
+    let should_show = if pip.is_active() {
+        inside_video
+    } else {
+        visibility.should_show(cursor, inside_video, inside_controls, force_visible)
+    };
 
     if !should_show {
         hide(overlay_hwnd);

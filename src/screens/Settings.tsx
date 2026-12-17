@@ -229,27 +229,29 @@ function Settings() {
                     })}
                   </p>
                 </div>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  onClick={() => navigate("/playlists")}
-                >
-                  {t("settings:changePlaylist")}
-                </Button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    onClick={() => navigate("/playlists")}
+                  >
+                    {t("settings:changePlaylist")}
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    onClick={refreshCatalog}
+                    disabled={!playlistId || isSyncing}
+                  >
+                    <RefreshCw
+                      className={isSyncing ? "size-4 animate-spin" : "size-4"}
+                    />
+                    {isSyncing
+                      ? t("settings:syncing")
+                      : t("settings:refreshCatalog")}
+                  </Button>
+                </div>
               </div>
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={refreshCatalog}
-                disabled={!playlistId || isSyncing}
-              >
-                <RefreshCw
-                  className={isSyncing ? "size-4 animate-spin" : "size-4"}
-                />
-                {isSyncing
-                  ? t("settings:syncing")
-                  : t("settings:refreshCatalog")}
-              </Button>
               {(sync.error || sync.isSuccess) &&
                 sync.variables === playlistId && (
                   <p
