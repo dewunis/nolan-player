@@ -1,3 +1,14 @@
+## [0.2.2](https://github.com/dewunis/nolan-player/compare/v0.2.1...v0.2.2) (2026-12-17)
+
+### Bug Fixes
+
+* **player:** improve PiP controls and settings layout ([898c87b](https://github.com/dewunis/nolan-player/commit/898c87ba55061909929a59a84a92da616fa3c7f5))
+
+### Features
+
+* **i18n:** complete FR/EN localization across the player UI ([7a5948f](https://github.com/dewunis/nolan-player/commit/7a5948f291741e36dc854e230733c7d3fafc87cc))
+* **script:** add MSIX installation script and test command ([041ef8d](https://github.com/dewunis/nolan-player/commit/041ef8d528763177439e03c9fd4dfd303d8a6042))
+
 ## [0.2.1](https://github.com/dewunis/nolan-player/compare/v0.2.0...v0.2.1) (2026-12-15)
 
 ### Bug Fixes
