@@ -41,7 +41,7 @@ export function VodLayout({
         </div>
 
         {footer && (
-          <footer className="shrink-0 border-t px-5 py-2">{footer}</footer>
+          <footer className="shrink-0 border-t px-5 py-4">{footer}</footer>
         )}
       </section>
     </div>
