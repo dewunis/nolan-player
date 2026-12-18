@@ -17,7 +17,7 @@
     Version="0.2.3.0" />
 
   <Properties>
-  <DisplayName>Nolan Player</DisplayName>
+  <DisplayName>Nolan Player: IPTV</DisplayName>
   <PublisherDisplayName>Kwassi Honore Afanwoubo</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <uap10:PackageIntegrity>
@@ -39,7 +39,7 @@
       Executable="$targetnametoken$.exe"
       EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="Nolan Player"
+        DisplayName="Nolan Player: IPTV"
         Description="A modern, native-powered IPTV player for Windows. Watch live TV, movies and series from your own authorized playlists."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\MedTile.png"
