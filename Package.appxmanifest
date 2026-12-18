@@ -14,7 +14,7 @@
   <Identity
     Name="KwassiHonoreAfanwoubo.NolanPlayer"
     Publisher="CN=E07354B9-5BD3-4870-9E4F-85088F3FCBC3"
-    Version="0.2.2.0" />
+    Version="0.2.3.0" />
 
   <Properties>
   <DisplayName>Nolan Player</DisplayName>
