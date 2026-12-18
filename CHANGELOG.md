@@ -1,3 +1,9 @@
+## [0.2.3](https://github.com/dewunis/nolan-player/compare/v0.2.2...v0.2.3) (2026-12-18)
+
+### Bug Fixes
+
+* **vod:** improve footer spacing ([4f939ce](https://github.com/dewunis/nolan-player/commit/4f939ced903fbe1c31a4e789357616b2e7985381))
+
 ## [0.2.2](https://github.com/dewunis/nolan-player/compare/v0.2.1...v0.2.2) (2026-12-17)
 
 ### Bug Fixes
